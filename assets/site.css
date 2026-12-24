@@ -1,5 +1,8 @@
 @font-face{font-family:Alexandria;src:url(fonts/latin.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+2012-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:Alexandria;src:url(fonts/arabic.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Almarai;src:url(fonts/almarai-300.woff2) format("woff2");font-weight:300;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Almarai;src:url(fonts/almarai-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Almarai;src:url(fonts/almarai-700.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Almarai;src:url(fonts/almarai-800.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
 
 /* --p is a 0 to 1 progress value. The script sets it from scroll position. */
 @property --p{syntax:"<number>";inherits:true;initial-value:1}
@@ -15,8 +18,8 @@
 [dir=rtl]{--dir:-1;--to:to left}
 *,*::before,*::after{box-sizing:border-box}
 html{background:var(--ink);overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:6rem;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:300 1.0625rem/1.65 Alexandria,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-[lang=ar] body{line-height:1.85}
+body{margin:0;background:var(--bg);color:var(--fg);font:300 1.0625rem/1.65 Alexandria,Almarai,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+[lang=ar] body{font-weight:400;line-height:1.85}
 h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
 ul,ol{list-style:none}
 img,video,svg{display:block;max-width:100%}
