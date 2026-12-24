@@ -70,7 +70,12 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <link rel="alternate" hreflang="ar" href="${abs('ar/')}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(t(page.description))}">
-<meta property="og:image" content="${site.url}assets/img/sign.webp">
+<meta property="og:image" content="${site.url}assets/img/share-logo.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vision Gym Jordan">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 ${(c.ar ? ['almarai-800', 'almarai-400'] : ['latin']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
