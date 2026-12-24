@@ -73,7 +73,7 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <meta property="og:image" content="${site.url}assets/img/sign.webp">
 <meta property="og:type" content="website">
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="${base}assets/fonts/${c.ar ? 'arabic' : 'latin'}.woff2" as="font" type="font/woff2" crossorigin>
+${(c.ar ? ['almarai-800', 'almarai-400'] : ['latin']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${base}assets/site.css?v=${version}">
 <script>document.documentElement.classList.add('js')</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
