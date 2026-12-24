@@ -1,0 +1,119 @@
+import { days, hours, site, week } from './data.mjs';
+import { context, day, esc, fullLogo, icon, mark, range, wordmark } from './ui.mjs';
+
+export const nav = [
+  ['index', ['Home', 'الرئيسية']],
+  ['membership', ['Membership', 'الاشتراكات']],
+  ['trainers', ['Trainers', 'المدربون']],
+  ['opening-hours', ['Opening hours', 'أوقات الدوام']],
+  ['services', ['Services', 'الخدمات']],
+  ['classes', ['Classes schedule', 'جدول الحصص']],
+  ['fitness-tools', ['Fitness tools', 'حاسبات اللياقة']],
+  ['gallery', ['Gallery', 'الصور']],
+  ['careers', ['Careers', 'الوظائف']],
+  ['contact', ['Contact us', 'تواصل معنا']],
+];
+
+/** Strings the browser script needs. */
+const strings = (c) => ({
+  open: c.t(['Open now, until {t}', 'مفتوح الآن حتى {t}']),
+  opensToday: c.t(['Closed now, opens at {t}', 'مغلق الآن، يفتح الساعة {t}']),
+  opensLater: c.t(['Closed now, opens {d} at {t}', 'مغلق الآن، يفتح {d} الساعة {t}']),
+  am: c.t(['AM', 'صباحاً']), pm: c.t(['PM', 'مساءً']),
+  soundOn: c.t(['Sound on', 'الصوت شغال']), soundOff: c.t(['Sound off', 'الصوت مكتوم']),
+  play: c.t(['Play video', 'تشغيل الفيديو']), pause: c.t(['Pause video', 'إيقاف الفيديو']),
+  required: c.t(['Fill in this field.', 'هذه الخانة مطلوبة.']),
+  phone: c.t(['Enter a phone number, for example 0791234567.', 'اكتب رقم هاتف صحيح، مثل 0791234567.']),
+  email: c.t(['Enter an email address, for example name@mail.com.', 'اكتب بريداً صحيحاً، مثل name@mail.com.']),
+  fileType: c.t(['Choose an image, a PDF or a Word file.', 'اختر صورة أو ملف PDF أو Word.']),
+  fileSize: c.t(['This file is over 10 MB. Choose a smaller one.', 'حجم الملف أكبر من 10 ميغابايت. اختر ملفاً أصغر.']),
+  waDone: c.t(['WhatsApp is opening with your details. Press send there to finish.', 'يتم فتح واتساب وفيه تفاصيلك. اضغط إرسال هناك لإكمال الطلب.']),
+  waCv: c.t(['WhatsApp is opening with your details. Attach your CV in the chat, then press send.', 'يتم فتح واتساب وفيه تفاصيلك. أرفق السيرة الذاتية في المحادثة ثم اضغط إرسال.']),
+  waAgain: c.t(['Open WhatsApp', 'افتح واتساب']),
+  sending: c.t(['Sending', 'جارٍ الإرسال']),
+  sent: c.t(['We received your details and will call you.', 'وصلتنا تفاصيلك وسنتصل بك.']),
+  failed: c.t(['This did not send. Check your connection and try again, or call 0798888711.', 'لم يتم الإرسال. تأكد من الاتصال وحاول مرة أخرى، أو اتصل على 0798888711.']),
+  days: days.map((d) => c.t(d)),
+  bmi: c.t([['Underweight', 'Healthy range', 'Overweight', 'Obese range'], ['تحت الوزن', 'ضمن الوزن الصحي', 'وزن زائد', 'ضمن نطاق السمنة']]),
+  kcal: c.t(['kcal', 'سعرة']),
+});
+
+export const layout = (page, lang, version) => {
+  const c = context(lang);
+  const { t, base } = c;
+  const file = page.slug === 'index' ? './' : `${page.slug}.html`;
+  const other = c.ar ? `../${file === './' ? '' : file}` : `ar/${file === './' ? '' : file}`;
+  const title = page.slug === 'index' ? t(page.title) : `${t(page.title)} | Vision Gym`;
+  const abs = (dir) => `${site.url}${dir}${file === './' ? '' : file}`;
+  const link = ([slug, label]) => `<li><a href="${slug === 'index' ? './' : `${slug}.html`}"${slug === page.slug ? ' aria-current="page"' : ''}>${t(label)}</a></li>`;
+  const business = {
+    '@context': 'https://schema.org', '@type': 'HealthClub', name: 'Vision Gym Jordan', url: site.url,
+    telephone: `+${site.phoneIntl}`, email: site.email, address: { '@type': 'PostalAddress', addressLocality: 'Amman', addressCountry: 'JO' },
+    hasMap: site.map, sameAs: [site.instagram, site.facebook],
+    openingHoursSpecification: week.map((d) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: days[d][0], opens: `${String(hours[d][0]).padStart(2, '0')}:00`, closes: `${hours[d][1]}:00` })),
+  };
+  // 404 is served at any depth, so its links must not depend on the current folder.
+  const baseTag = page.slug === '404' ? `<base href="${site.url}${c.ar ? 'ar/' : ''}">` : '';
+
+  return `<!DOCTYPE html>
+<html lang="${lang}" dir="${c.ar ? 'rtl' : 'ltr'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+${baseTag}
+<title>${title}</title>
+<meta name="description" content="${esc(t(page.description))}">
+${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">' : ''}
+<meta name="theme-color" content="#070d14">
+<link rel="canonical" href="${abs(c.ar ? 'ar/' : '')}">
+<link rel="alternate" hreflang="en" href="${abs('')}">
+<link rel="alternate" hreflang="ar" href="${abs('ar/')}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(t(page.description))}">
+<meta property="og:image" content="${site.url}assets/img/sign.webp">
+<meta property="og:type" content="website">
+<link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="${base}assets/fonts/${c.ar ? 'arabic' : 'latin'}.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${base}assets/site.css?v=${version}">
+<script>document.documentElement.classList.add('js')</script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<script type="application/ld+json">${JSON.stringify(business)}</script>
+</head>
+<body class="page-${page.slug}">
+<a class="skip" href="#main">${t(['Skip to content', 'انتقل إلى المحتوى'])}</a>
+<header class="top">
+  <div class="bar glass">
+    <a class="brand" href="./" aria-label="Vision Gym, ${t(['home', 'الرئيسية'])}">${mark()}${wordmark}</a>
+    <nav id="menu" aria-label="${t(['Main', 'القائمة الرئيسية'])}"><ul>${nav.map(link).join('')}</ul></nav>
+    <a class="lang" href="${other || './'}" lang="${c.ar ? 'en' : 'ar'}" hreflang="${c.ar ? 'en' : 'ar'}">${c.ar ? 'English' : 'عربي'}</a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="${t(['Menu', 'القائمة'])}"><i></i><i></i></button>
+  </div>
+</header>
+<main id="main">
+${page.body(c)}
+</main>
+<footer>
+  <div class="wrap foot">
+    <div>${fullLogo}<p class="status" data-status></p></div>
+    <nav aria-label="${t(['Footer', 'روابط أسفل الصفحة'])}"><ul>${nav.map(link).join('')}</ul></nav>
+    <address>
+      <a href="tel:+${site.phoneIntl}" dir="ltr">${site.phone}</a>
+      <a href="mailto:${site.email}">${site.email}</a>
+      <a href="${site.map}">${t(['Amman, Jordan', 'عمّان، الأردن'])}</a>
+      <a href="${site.instagram}">Instagram</a>
+      <a href="${site.facebook}">Facebook</a>
+    </address>
+    <dl class="foot-hours">
+      <div><dt>${t(['Saturday to Wednesday', 'السبت إلى الأربعاء'])}</dt><dd>${range(c, 6)}</dd></div>
+      <div><dt>${day(c, 4)}</dt><dd>${range(c, 4)}</dd></div>
+      <div><dt>${day(c, 5)}</dt><dd>${range(c, 5)}</dd></div>
+    </dl>
+  </div>
+</footer>
+<a class="wa" href="https://wa.me/${site.phoneIntl}" aria-label="${t(['Message us on WhatsApp', 'راسلنا على واتساب'])}">${icon.whatsapp}</a>
+<script type="application/json" id="cfg">${JSON.stringify({ hours, wa: site.phoneIntl, endpoint: site.formEndpoint, s: strings(c) })}</script>
+<script src="${base}assets/site.js?v=${version}" defer></script>
+</body>
+</html>
+`;
+};
