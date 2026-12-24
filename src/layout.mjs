@@ -1,5 +1,5 @@
 import { days, hours, site, week } from './data.mjs';
-import { context, day, esc, fullLogo, icon, mark, range, wordmark } from './ui.mjs';
+import { context, day, esc, fullLogo, icon, mark, range, tubes, wordmark } from './ui.mjs';
 
 export const nav = [
   ['index', ['Home', 'الرئيسية']],
@@ -75,16 +75,17 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 ${(c.ar ? ['almarai-800', 'almarai-400'] : ['latin']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${base}assets/site.css?v=${version}">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js',matchMedia('(prefers-reduced-motion: reduce)').matches?'calm':'move')</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">${JSON.stringify(business)}</script>
 </head>
 <body class="page-${page.slug}">
 <a class="skip" href="#main">${t(['Skip to content', 'انتقل إلى المحتوى'])}</a>
+<div class="ambient" aria-hidden="true"><div>${tubes}</div></div>
 <header class="top">
-  <div class="bar glass">
+  <div class="bar">
     <a class="brand" href="./" aria-label="Vision Gym, ${t(['home', 'الرئيسية'])}">${mark()}${wordmark}</a>
-    <nav id="menu" aria-label="${t(['Main', 'القائمة الرئيسية'])}"><ul>${nav.map(link).join('')}</ul></nav>
+    <nav id="menu" class="menu" aria-label="${t(['Main', 'القائمة الرئيسية'])}"><ul>${nav.map(link).join('')}</ul></nav>
     <a class="lang" href="${other || './'}" lang="${c.ar ? 'en' : 'ar'}" hreflang="${c.ar ? 'en' : 'ar'}">${c.ar ? 'English' : 'عربي'}</a>
     <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="${t(['Menu', 'القائمة'])}"><i></i><i></i></button>
   </div>
