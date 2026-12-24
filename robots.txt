@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hamzehabunemeh.github.io/Vision-gym-website/sitemap.xml
