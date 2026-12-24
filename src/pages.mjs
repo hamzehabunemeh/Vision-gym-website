@@ -10,13 +10,13 @@ const opening = (c, lines, text, extra = '') => `
 
 /* Photos, in walking order: from the wall sign to the washrooms. */
 const photos = [
-  ['sign', ['The Vision Gym sign on the wall', 'لوحة Vision Gym على الجدار']],
-  ['reception', ['Reception desk with the neon logo', 'مكتب الاستقبال وعليه الشعار المضيء']],
-  ['floor', ['Gym floor with cable machines and cardio', 'صالة التدريب والأجهزة']],
-  ['dumbbell', ['A 7.5 kg dumbbell on the rack', 'دمبل 7.5 كغ على الحامل']],
-  ['coaching', ['A trainer spotting a dumbbell press', 'مدرب يساعد متدرباً في تمرين الدمبل']],
-  ['kettlebells', ['Kettlebells under blue light', 'كيتل بل تحت الإضاءة الزرقاء']],
-  ['washroom', ['Washroom with a long mirror and two basins', 'دورة المياه بمرآة طويلة ومغسلتين']],
+  ['sign', ['The Vision Gym sign on the wall', 'لوحة Vision Gym على الجدار'], ['Entrance', 'المدخل']],
+  ['reception', ['Reception desk with the neon logo', 'مكتب الاستقبال وعليه الشعار المضيء'], ['Reception', 'الاستقبال']],
+  ['floor', ['Gym floor with cable machines and cardio', 'صالة التدريب والأجهزة'], ['Gym floor', 'صالة التدريب']],
+  ['dumbbell', ['A 7.5 kg dumbbell on the rack', 'دمبل 7.5 كغ على الحامل'], ['Free weights', 'الأوزان الحرة']],
+  ['coaching', ['A trainer spotting a dumbbell press', 'مدرب يساعد متدرباً في تمرين الدمبل'], ['Personal training', 'التدريب الشخصي']],
+  ['kettlebells', ['Kettlebells under blue light', 'كيتل بل تحت الإضاءة الزرقاء'], ['Kettlebells', 'الكيتل بل']],
+  ['washroom', ['Washroom with a long mirror and two basins', 'دورة المياه بمرآة طويلة ومغسلتين'], ['Washrooms', 'دورات المياه']],
 ];
 
 const services = [
@@ -33,6 +33,22 @@ const services = [
     line: ['Free weights, cables and cardio', 'أوزان حرة وأجهزة وكارديو'],
     text: ['Dumbbells, plates, cable machines, a boxing bag and cardio, open to members every day of the week.', 'دمبلز وأوزان وأجهزة كيبل وكيس ملاكمة وكارديو، مفتوحة للمشتركين كل أيام الأسبوع.'] },
 ];
+
+/** Service cards that pin and pile up on each other while the page scrolls. */
+const serviceStack = (c, full) => `<ul class="stack" data-stack>${services.map((s) => {
+  const { t } = c;
+  const book = s.id === 'membership' ? btn('membership.html', t(['See memberships', 'شاهد الاشتراكات'])) : btn(`contact.html?type=${s.id}`, `${t(['Book', 'احجز'])}<span class="sr"> ${t(s.name)}</span>`);
+  const more = !full ? btn(`services.html#${s.id}`, `${t(['Details', 'التفاصيل'])}<span class="sr"> ${t(s.name)}</span>`, 'ghost')
+    : s.id === 'class' ? btn('classes.html', t(['See the classes schedule', 'شاهد جدول الحصص']), 'ghost')
+      : s.id === 'ems' ? btn('./#ems', t(['How EMS works', 'كيف يعمل EMS']), 'ghost') : '';
+  return `
+  <li id="${s.id}"><article style="background-image:url(${c.base}assets/img/${s.image}-b.webp)">
+    <div class="pic">${img(c, s.image, '', { sizes: '(max-width: 900px) 92vw, 640px' })}</div>
+    <div class="glass"><${full ? 'h2' : 'h3'}>${t(s.name)}</${full ? 'h2' : 'h3'}><p>${t(full ? s.text : s.line)}</p><div class="actions">${book}${more}</div></div>
+    <i class="shade"></i>
+  </article></li>`;
+}).join('')}
+</ul>`;
 
 const steps = [
   ['ems-suit', ['Put on the suit', 'البس البدلة'], ['It is wireless and fitted, with pads over the large muscle groups: back, chest, core, arms and legs.', 'بدلة لاسلكية على قياسك، فيها وسائد فوق العضلات الكبيرة: الظهر والصدر والوسط والذراعين والساقين.'], ['Back of the EMS suit, with pads over the muscles', 'ظهر بدلة EMS وعليه الوسائد فوق العضلات']],
@@ -52,17 +68,17 @@ const emsSection = (c, tag = 'h2') => {
       ${btn('contact.html?type=trial', t(['Book a free trial session', 'احجز جلسة تجريبية مجانية']))}
     </div>
   </div>
-  <div class="wrap steps" data-steps>
-    <div class="stage" aria-hidden="true"><div class="stage-in">${steps.map(([n], i) => img(c, n, '', { cls: i ? '' : 'on', sizes: '420px' })).join('')}</div></div>
+  <div class="steps" data-steps>
+    <div class="stage" aria-hidden="true"><div class="stage-in">${steps.map(([n], i) => img(c, n, '', { cls: i ? '' : 'on', sizes: '(max-width: 900px) 100vw, 620px' })).join('')}</div></div>
     <ol>${steps.map(([n, h, p, alt]) => `
-      <li>${img(c, n, t(alt), { cls: 'inline' })}<h3>${t(h)}</h3><p>${t(p)}</p></li>`).join('')}
+      <li><div class="glass step">${img(c, n, t(alt), { cls: 'inline' })}<h3>${t(h)}</h3><p>${t(p)}</p></div></li>`).join('')}
     </ol>
   </div>
   <div class="wrap facts">
-    <div><h3>${t(['What the research says', 'ماذا تقول الأبحاث'])}</h3>
+    <div class="glass"><h3>${t(['What the research says', 'ماذا تقول الأبحاث'])}</h3>
       <p>${t(['A 2021 review of 16 studies with 897 people found large gains in muscle mass and strength. It found no significant change in body fat, so if you want to lose weight, treat EMS as one part of your plan.', 'مراجعة علمية من 2021 شملت 16 دراسة و897 شخصاً وجدت زيادة كبيرة في الكتلة العضلية والقوة، ولم تجد تغيّراً مهماً في دهون الجسم. إذا كان هدفك نزول الوزن، فاعتبر EMS جزءاً من الخطة وليس الخطة كلها.'])}
       <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7952886/">${t(['Read the review', 'اقرأ المراجعة'])}</a></p></div>
-    <div><h3>${t(['Who should not use it', 'من لا يناسبه'])}</h3>
+    <div class="glass"><h3>${t(['Who should not use it', 'من لا يناسبه'])}</h3>
       <p>${t(['EMS is not for you if you are pregnant, have a pacemaker or another electrical implant, or have epilepsy, a neurological disease, a heart rhythm or circulation problem, or untreated high blood pressure. Tell your trainer about any condition, and ask your doctor if you are unsure.', 'لا يناسب EMS الحامل، ولا من لديه منظّم قلب أو أي جهاز كهربائي مزروع، أو صرع أو مرض عصبي، أو مشكلة في نظم القلب أو الدورة الدموية، أو ضغط مرتفع غير معالج. أخبر مدربك بأي حالة صحية، واسأل طبيبك إذا لم تكن متأكداً.'])}
       <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11058671/">${t(['Medical guidance', 'الإرشادات الطبية'])}</a></p></div>
   </div>
@@ -110,39 +126,39 @@ export const pages = [
     body: (c) => {
       const { t, base } = c;
       return `
-<section class="hero">
-  ${mark('neon draw')}
-  <div class="wrap hero-in">
-    <div class="hero-text">
-      ${fill('h1', t([['Power', 'driven', 'training'], ['تدريب', 'تقوده', 'القوة']]), 'load huge')}
-      <p class="lead">${t(['A gym in Amman for personal training, EMS and group classes, with a trainer beside you from the first day.', 'نادٍ في عمّان للتدريب الشخصي وEMS والحصص الجماعية، ومعك مدرب من أول يوم.'])}</p>
-      <div class="actions">${btn('contact.html?type=trial', t(['Book a free trial session', 'احجز جلسة تجريبية مجانية']))}${btn('membership.html', t(['See memberships', 'شاهد الاشتراكات']), 'ghost')}</div>
-      <p class="status" data-status></p>
-    </div>
-    <div class="frame" data-tilt>
-      <div class="frame-in">
-        <video poster="${base}assets/img/promo.webp" data-src="${base}assets/promo.mp4" width="720" height="1280" muted loop playsinline preload="none" aria-label="${t(['Short film of the gym', 'فيديو قصير عن النادي'])}"></video>
-        <div class="controls"><button type="button" class="glass" data-play aria-label="${t(['Play video', 'تشغيل الفيديو'])}">${icon.play}</button><button type="button" class="glass" data-sound aria-pressed="false">${icon.sound}<span>${t(['Sound off', 'الصوت مكتوم'])}</span></button></div>
+<section class="hero" data-hero>
+  <div class="hero-pin">
+    <p class="giant" aria-hidden="true">${t(['Power driven training', 'تدريب تقوده القوة'])}</p>
+    <div class="wrap hero-in">
+      <div class="hero-text">
+        ${fill('h1', t([['Power', 'driven', 'training'], ['تدريب', 'تقوده', 'القوة']]), 'load huge')}
+        <p class="lead">${t(['A gym in Amman for personal training, EMS and group classes, with a trainer beside you from the first day.', 'نادٍ في عمّان للتدريب الشخصي وEMS والحصص الجماعية، ومعك مدرب من أول يوم.'])}</p>
+        <div class="actions">${btn('contact.html?type=trial', t(['Book a free trial session', 'احجز جلسة تجريبية مجانية']))}${btn('membership.html', t(['See memberships', 'شاهد الاشتراكات']), 'ghost')}</div>
+        <p class="status" data-status></p>
       </div>
+      <div class="frame-move"><div class="frame" data-tilt>
+        <div class="frame-in">
+          <video poster="${base}assets/img/promo.webp" data-src="${base}assets/promo.mp4" width="720" height="1280" muted loop playsinline preload="none" aria-label="${t(['Short film of the gym', 'فيديو قصير عن النادي'])}"></video>
+          <div class="controls"><button type="button" class="glass" data-play aria-label="${t(['Play video', 'تشغيل الفيديو'])}">${icon.play}</button><button type="button" class="glass" data-sound aria-pressed="false">${icon.sound}<span>${t(['Sound off', 'الصوت مكتوم'])}</span></button></div>
+        </div>
+      </div></div>
     </div>
+    <div class="glass promise"><p data-words>${t(['You do not need more hours in the gym. You need the right work, done well, with someone who notices when your back rounds, when the weight is too easy and when you are ready for more.', 'لا تحتاج إلى ساعات أطول في النادي. تحتاج إلى التمرين الصحيح، بأداء صحيح، ومع شخص ينتبه عندما ينحني ظهرك، وعندما يصبح الوزن سهلاً، وعندما تكون جاهزاً للمزيد.'])}</p></div>
   </div>
 </section>
 
-<section class="wrap statement"><p data-words data-p>${t(['You do not need more hours in the gym. You need the right work, done well, with someone who notices when your back rounds, when the weight is too easy and when you are ready for more.', 'لا تحتاج إلى ساعات أطول في النادي. تحتاج إلى التمرين الصحيح، بأداء صحيح، ومع شخص ينتبه عندما ينحني ظهرك، وعندما يصبح الوزن سهلاً، وعندما تكون جاهزاً للمزيد.'])}</p></section>
-
 <section class="walk" data-walk aria-label="${t(['A walk through the gym', 'جولة في النادي'])}">
   <div class="walk-pin">
-    <div class="walk-row" tabindex="0" role="group" aria-label="${t(['Gym photos', 'صور النادي'])}">${photos.map(([n, a]) => `<figure>${img(c, n, t(a), { sizes: '(max-width: 760px) 70vw, 400px' })}</figure>`).join('')}</div>
+    <div class="walk-row" tabindex="0" role="group" aria-label="${t(['Gym photos', 'صور النادي'])}">${photos.map(([n, a, place]) => `<figure>${img(c, n, t(a), { sizes: '(max-width: 900px) 64vw, 400px' })}<figcaption class="glass">${t(place)}</figcaption></figure>`).join('')}</div>
+    <div class="walk-bar" aria-hidden="true"><i></i></div>
   </div>
 </section>
 
 ${emsSection(c)}
 
-<section class="wrap list-services" data-peek>
+<section class="wrap ways">
   ${fill('h2', t([['Ways to train'], ['طرق التدريب']]), '', 'data-p')}
-  <ul>${services.map((s) => `
-    <li><a href="services.html#${s.id}">${img(c, s.image, '', { sizes: '260px' })}<span class="n">${t(s.name)}</span><span class="l">${t(s.line)}</span></a></li>`).join('')}
-  </ul>
+  ${serviceStack(c, false)}
 </section>
 
 <section class="light visit">
@@ -174,7 +190,7 @@ ${opening(c, t([['One membership,', 'four lengths'], ['اشتراك واحد', '
     <div class="price" aria-live="polite"><p><strong data-total>${terms[2].price}</strong> ${jod}</p><p>${t(['paid once for', 'تُدفع مرة واحدة عن'])} <span data-term>${t(terms[2].name)}</span></p>
       <a class="btn" data-join href="contact.html?type=membership">${t(['Ask to join', 'اطلب الاشتراك'])}</a></div>
   </form>
-  <div class="gets"><h2>${t(['What you get', 'ماذا يشمل'])}</h2><ul>${included.map((x) => `<li>${t(x)}</li>`).join('')}</ul></div>
+  <div class="glass gets"><h2>${t(['What you get', 'ماذا يشمل'])}</h2><ul>${included.map((x) => `<li>${t(x)}</li>`).join('')}</ul></div>
 </section>
 <section class="light"><div class="wrap">
   ${fill('h2', t([['Session packs'], ['باقات الجلسات']]), '', 'data-p')}
@@ -193,7 +209,7 @@ ${closing(c)}`;
       return `
 ${opening(c, t([['Someone who', 'watches your form'], ['مدرب ينتبه', 'لكل حركة']]), t(['Pick the trainer who fits your goal, or tell us the goal and we will match you.', 'اختر المدرب المناسب لهدفك، أو أخبرنا بالهدف ونحن نختار لك.']), sample(c, 'These names are samples. The real team and their photos go here.', 'هذه الأسماء تجريبية. هنا ستظهر أسماء الفريق الحقيقي وصوره.'))}
 <section class="wrap"><ul class="team">${trainers.map((p) => `
-  <li><a href="contact.html?type=pt&amp;with=${encodeURIComponent(t(p.name))}">
+  <li><a class="glass" href="contact.html?type=pt&amp;with=${encodeURIComponent(t(p.name))}">
     <span class="ln big" data-t="${esc(t(p.name).split(' ')[0])}">${t(p.name).split(' ')[0]}</span>
     <span class="who"><b>${t(p.name)}</b><em>${t(p.role)}</em></span>
     <span class="bio">${t(p.bio)}</span>
@@ -229,12 +245,7 @@ ${closing(c)}`;
       const { t } = c;
       return `
 ${opening(c, t([['Four ways', 'to get stronger'], ['أربع طرق', 'لتصبح أقوى']]), t(['Start with one or mix them. Your trainer will help you choose at the free trial session.', 'ابدأ بواحدة أو اجمع بينها. يساعدك المدرب على الاختيار في الجلسة التجريبية المجانية.']))}
-<div class="wrap services">${services.map((s) => `
-<section id="${s.id}">
-  <div class="shot grow" data-p>${img(c, s.image, '', { sizes: '(max-width: 760px) 92vw, 440px' })}</div>
-  <div>${fill('h2', [t(s.name)], '', 'data-p')}<p class="lead">${t(s.text)}</p>
-  <div class="actions">${btn(s.id === 'membership' ? 'membership.html' : `contact.html?type=${s.id}`, s.id === 'membership' ? t(['See memberships', 'شاهد الاشتراكات']) : t(['Book', 'احجز']) + `<span class="sr"> ${t(s.name)}</span>`)}${s.id === 'class' ? btn('classes.html', t(['See the classes schedule', 'شاهد جدول الحصص']), 'ghost') : ''}${s.id === 'ems' ? btn('./#ems', t(['How EMS works', 'كيف يعمل EMS']), 'ghost') : ''}</div></div>
-</section>`).join('')}</div>
+<div class="wrap ways">${serviceStack(c, true)}</div>
 ${closing(c)}`;
     },
   },
@@ -287,7 +298,7 @@ ${opening(c, t([['Know your', 'numbers'], ['اعرف', 'أرقامك']]), t(['En
         <option value="1.9">${t(['Very hard, or a physical job', 'قوي جداً أو عمل بدني'])}</option>
       </select></div>
   </form>
-  <div class="results" aria-live="polite">
+  <div class="glass results" aria-live="polite">
     <article class="bmi"><h2>BMI</h2><p>${t(['Your weight for your height', 'وزنك بالنسبة لطولك'])}</p><output data-o="bmi"></output><div class="scale" dir="ltr" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-o="pin"></b></div><p class="verdict" data-o="band"></p></article>
     <article><h2>BMR</h2><p>${t(['Calories your body burns at rest in a day', 'السعرات التي يحرقها جسمك في اليوم وقت الراحة'])}</p><output data-o="bmr"></output></article>
     <article><h2>TDEE</h2><p>${t(['Calories you burn in a day with your activity', 'السعرات التي تحرقها في اليوم مع نشاطك'])}</p><output data-o="tdee"></output></article>

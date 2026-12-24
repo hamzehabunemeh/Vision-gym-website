@@ -13,6 +13,8 @@ export const context = (lang) => {
 
 /** The logo's own mark, two paths: the V and the G. */
 export const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="398 400 334 232" aria-hidden="true"><path class="v" pathLength="1" d="${L.mv}"/><path class="g" pathLength="1" d="${L.mg}"/></svg>`;
+/** The mark as neon tubes, drawn with layered strokes so it needs no blur filter. */
+export const tubes = `<svg viewBox="398 400 334 232">${[['a', 9], ['b', 4], ['c', 1]].map(([k, w]) => `<path class="${k}" stroke-width="${w}" d="${L.mv}${L.mg}"/>`).join('')}</svg>`;
 export const wordmark = `<svg class="wordmark" viewBox="186 640 874 208" aria-hidden="true"><path class="v" d="${L.wv}"/><path class="g" d="${L.wg}"/></svg>`;
 export const fullLogo = `<svg class="full-logo" viewBox="180 396 884 456" role="img" aria-label="Vision Gym Jordan"><path class="v" d="${L.mv}${L.wv}"/><path class="g" d="${L.mg}${L.wg}"/><path class="s" d="${L.tag}${L.jo}"/></svg>`;
 
