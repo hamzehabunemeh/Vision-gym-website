@@ -3,6 +3,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const cfg = JSON.parse($('#cfg').textContent);
 const S = cfg.s;
 const rtl = document.dir === 'rtl';
+/* Android turns this on by itself with battery saver or "remove animations", so it must not strip the site.
+   Scroll scenes still follow the finger; 3D turns, background drift and self-running motion are dropped. */
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wide = matchMedia('(min-width: 901px)');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -60,7 +62,7 @@ $$('[data-words]').forEach((el) => {
   }));
 });
 
-if (!calm) {
+{
   /* Positions are measured once, then every frame works from numbers only. The scenes follow
      an eased copy of the scroll position, so movement stays fluid without taking over scrolling. */
   const root = document.documentElement;
@@ -135,8 +137,8 @@ if (!calm) {
         figs.forEach((f) => {
           const d = clamp((f.at - p * m.extra - vw / 2) / (vw * (wide.matches ? 0.5 : 0.8)), -1.6, 1.6);
           const a = Math.abs(d);
-          f.el.style.transform = `perspective(1100px) translate3d(0,${a * 26}px,0) rotateY(${-d * 34 * flip}deg) scale(${1.05 - a * 0.22})`;
-          f.img.style.transform = `translate3d(${-d * 8 * flip}%,0,0)`;
+          f.el.style.transform = `perspective(1100px) translate3d(0,${a * 26}px,0) rotateY(${calm ? 0 : -d * 34 * flip}deg) scale(${1.05 - a * 0.22})`;
+          f.img.style.transform = `translate3d(${calm ? 0 : -d * 8 * flip}%,0,0)`;
         });
       },
     });
@@ -196,7 +198,7 @@ if (!calm) {
         const p = m.top < vh || last ? 1 : 1 - (1 - part(y + vh - m.top, 0, vh * 0.42)) ** 2;
         if (p === m.p) return;
         m.p = p;
-        m.el.style.transform = p === 1 ? '' : `perspective(1000px) translate3d(0,${(1 - p) * 70}px,0) rotateX(${(p - 1) * 24}deg) scale(${0.88 + p * 0.12})`;
+        m.el.style.transform = p === 1 ? '' : `perspective(1000px) translate3d(0,${(1 - p) * 70}px,0) rotateX(${calm ? 0 : (p - 1) * 24}deg) scale(${0.88 + p * 0.12})`;
       });
     },
   });
@@ -232,7 +234,7 @@ if (!calm) {
 
   /* Neon tubes drift behind the page */
   const tubes = $('.ambient div');
-  scenes.push({
+  if (!calm) scenes.push({
     measure() {},
     draw() {
       const t = y / vh;
@@ -247,7 +249,7 @@ if (!calm) {
   const frame = (now) => {
     const dt = before ? now - before : 16;
     before = now;
-    y += (scrollY - y) * (1 - Math.exp(-dt / 85));
+    y += (scrollY - y) * (calm ? 1 : 1 - Math.exp(-dt / 85));
     const moving = Math.abs(scrollY - y) > 0.4;
     if (!moving) y = scrollY;
     scenes.forEach((s) => s.draw());
@@ -323,7 +325,7 @@ $$('.frame').forEach((frame) => {
   const v = $('video', frame);
   const play = $('[data-play]', frame);
   const sound = $('[data-sound]', frame);
-  let stopped = calm;
+  let stopped = false;
   const load = () => { if (!v.src) v.src = v.dataset.src; };
   const start = () => { load(); v.play().catch(() => {}); };
   const show = () => { play.classList.toggle('playing', !v.paused); play.setAttribute('aria-label', v.paused ? S.play : S.pause); };

@@ -80,7 +80,7 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 ${(c.ar ? ['almarai-800', 'almarai-400'] : ['latin']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${base}assets/site.css?v=${version}">
-<script>document.documentElement.classList.add('js',matchMedia('(prefers-reduced-motion: reduce)').matches?'calm':'move')</script>
+<script>document.documentElement.classList.add('js','move')</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">${JSON.stringify(business)}</script>
 </head>
