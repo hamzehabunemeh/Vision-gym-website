@@ -490,7 +490,9 @@ $$('form[data-form]').forEach((form) => {
     if (type && $(`#type option[value="${CSS.escape(type)}"]`, form)) $('#type', form).value = type;
     const wanted = query.get('day');
     if (wanted !== null) {
-      const o = [...day.options].find((x) => x.dataset.d === wanted);
+      // A class whose time has already passed today means next week's one.
+      const gone = query.get('h') !== null && +query.get('h') <= now.h;
+      const o = [...day.options].find((x) => x.dataset.d === wanted && !(x.dataset.today && gone));
       if (o) { day.value = o.value; slots(); }
     }
     const at = query.get('at');

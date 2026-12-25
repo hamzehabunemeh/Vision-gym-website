@@ -32,7 +32,7 @@ const strings = (c) => ({
   waAgain: c.t(['Open WhatsApp', 'افتح واتساب']),
   sending: c.t(['Sending', 'جارٍ الإرسال']),
   sent: c.t(['We received your details and will call you.', 'وصلتنا تفاصيلك وسنتصل بك.']),
-  failed: c.t(['This did not send. Check your connection and try again, or call 0798888711.', 'لم يتم الإرسال. تأكد من الاتصال وحاول مرة أخرى، أو اتصل على 0798888711.']),
+  failed: c.t([`This did not send. Check your connection and try again, or call ${site.phone}.`, `لم يتم الإرسال. تأكد من الاتصال وحاول مرة أخرى، أو اتصل على ${site.phone}.`]),
   days: days.map((d) => c.t(d)),
   bmi: c.t([['Underweight', 'Healthy range', 'Overweight', 'Obese range'], ['تحت الوزن', 'ضمن الوزن الصحي', 'وزن زائد', 'ضمن نطاق السمنة']]),
   kcal: c.t(['kcal', 'سعرة']),
@@ -68,6 +68,8 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <link rel="canonical" href="${abs(c.ar ? 'ar/' : '')}">
 <link rel="alternate" hreflang="en" href="${abs('')}">
 <link rel="alternate" hreflang="ar" href="${abs('ar/')}">
+<link rel="alternate" hreflang="x-default" href="${abs('')}">
+<meta property="og:url" content="${abs(c.ar ? 'ar/' : '')}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(t(page.description))}">
 <meta property="og:image" content="${site.url}assets/img/share-logo.jpg">
@@ -78,6 +80,7 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${base}assets/apple-touch-icon.png">
 ${(c.ar ? ['almarai-800', 'almarai-400'] : ['latin']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${base}assets/site.css?v=${version}">
 <script>document.documentElement.classList.add('js','move')</script>
