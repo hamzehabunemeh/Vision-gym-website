@@ -15,11 +15,20 @@ const setMenu = (open) => {
   document.body.classList.toggle('menu-open', open);
   burger.setAttribute('aria-expanded', open);
 };
+const more = $('.more > button');
+const setMore = (open) => more.setAttribute('aria-expanded', open);
+more.addEventListener('click', () => setMore(more.getAttribute('aria-expanded') !== 'true'));
 burger.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && more.getAttribute('aria-expanded') === 'true') { setMore(false); more.focus(); }
   if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { setMenu(false); burger.focus(); }
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.top')) setMenu(false); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.top')) setMenu(false); if (!e.target.closest('.more')) setMore(false); });
+
+/* Phones: the booking bar on the home page appears once the first screen's own button has gone */
+const past = () => document.body.classList.toggle('past', scrollY > innerHeight * 0.4);
+addEventListener('scroll', past, { passive: true });
+past();
 
 /* ---------- Opening status, in Amman time ---------- */
 const clock = (h, m = 0) => `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? S.am : S.pm}`;
@@ -232,20 +241,18 @@ $$('[data-words]').forEach((el) => {
     },
   });
 
-  /* Neon tubes drift behind the page */
-  const tubes = $('.ambient div');
+  /* The logo's mark drifts behind the page */
+  const shape = $('.ambient div');
   if (!calm) scenes.push({
     measure() {},
     draw() {
       const t = y / vh;
-      tubes.style.transform = `translate3d(${Math.sin(t * 0.55) * -14 * flip}vw,${Math.sin(t * 0.4) * -16}vh,0) rotate(${t * 7 * flip}deg) scale(${1 + Math.min(t, 8) * 0.05})`;
+      shape.style.transform = `translate3d(${Math.sin(t * 0.55) * -14 * flip}vw,${Math.sin(t * 0.4) * -16}vh,0) rotate(${t * 7 * flip}deg) scale(${1 + Math.min(t, 8) * 0.05})`;
     },
   });
 
   let raf = 0;
   let before = 0;
-  let count = 0;
-  let sum = 0;
   const frame = (now) => {
     const dt = before ? now - before : 16;
     before = now;
@@ -253,11 +260,6 @@ $$('[data-words]').forEach((el) => {
     const moving = Math.abs(scrollY - y) > 0.4;
     if (!moving) y = scrollY;
     scenes.forEach((s) => s.draw());
-    // If this device stays under about 22 frames a second, use plain tinted panels instead of live blur.
-    if (count < 90 && dt < 250) {
-      sum += dt;
-      if (++count === 90 && sum / count > 45) root.classList.add('lite');
-    }
     raf = moving ? requestAnimationFrame(frame) : 0;
     if (!raf) before = 0;
   };
@@ -283,19 +285,6 @@ $$('[data-words]').forEach((el) => {
 
 /* ---------- Pointer ---------- */
 if (matchMedia('(hover: hover) and (pointer: fine)').matches && !calm) {
-  document.addEventListener('pointermove', (e) => {
-    const head = e.target.closest?.('.fill, .team a');
-    $$('.lit').forEach((el) => { if (el !== head) el.classList.remove('lit'); });
-    if (head) {
-      head.classList.add('lit');
-      const lines = $$('.ln', head);
-      const boxes = lines.map((l) => [l.getBoundingClientRect(), parseFloat(getComputedStyle(l).fontSize) * 0.2]);
-      lines.forEach((l, i) => {
-        l.style.setProperty('--mx', `${e.clientX - boxes[i][0].left + boxes[i][1]}px`);
-        l.style.setProperty('--my', `${e.clientY - boxes[i][0].top + boxes[i][1]}px`);
-      });
-    }
-  }, { passive: true });
   $$('[data-tilt]').forEach((el) => {
     const zone = el.closest('section');
     zone.addEventListener('pointermove', (e) => {
@@ -307,18 +296,11 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches && !calm) {
     }, { passive: true });
     zone.addEventListener('pointerleave', () => { el.style.setProperty('--ry', '0deg'); el.style.setProperty('--rx', '0deg'); });
   });
-  $$('.glass').forEach((el) => el.addEventListener('pointermove', (e) => {
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--gx', `${e.clientX - r.left}px`);
-    el.style.setProperty('--gy', `${e.clientY - r.top}px`);
-  }, { passive: true }));
   $$('[data-gallery] button').forEach((b) => b.addEventListener('pointerenter', () => {
     $$('[data-gallery] .wide').forEach((x) => x.classList.remove('wide'));
     b.classList.add('wide');
   }));
 }
-const names = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add('seen'); }), { rootMargin: '0px 0px -25%' });
-if (!matchMedia('(hover: hover)').matches) $$('.team .big').forEach((el) => names.observe(el));
 
 /* ---------- Video ---------- */
 $$('.frame').forEach((frame) => {
@@ -351,6 +333,7 @@ $$('[data-terms]').forEach((form) => {
     const to = +r.dataset.price;
     const from = +total.textContent;
     $('[data-term]', form).textContent = r.dataset.name;
+    $('.save', form).textContent = +r.dataset.save ? S.save.replace('{n}', r.dataset.save) : '';
     $('[data-join]', form).href = `contact.html?type=membership&term=${encodeURIComponent(r.dataset.name)}`;
     if (calm || from === to) { total.textContent = to; return; }
     const t0 = performance.now();
@@ -456,7 +439,7 @@ const check = (el) => {
 $$('form[data-form]').forEach((form) => {
   const kind = form.dataset.form;
   const result = $('.result', form);
-  const labelOf = (el) => $(`label[for="${el.id}"]`, form).firstChild.textContent.trim();
+  const labelOf = (el) => (el.type === 'radio' ? $('legend', el.closest('fieldset')) : $(`label[for="${el.id}"]`, form)).firstChild.textContent.trim();
   const query = new URLSearchParams(location.search);
 
   if (kind === 'booking') {
@@ -487,7 +470,8 @@ $$('form[data-form]').forEach((form) => {
     day.addEventListener('change', slots);
     slots();
     const type = query.get('type');
-    if (type && $(`#type option[value="${CSS.escape(type)}"]`, form)) $('#type', form).value = type;
+    const pick = type && $(`[name=type][value="${CSS.escape(type)}"]`, form);
+    if (pick) pick.checked = true;
     const wanted = query.get('day');
     if (wanted !== null) {
       // A class whose time has already passed today means next week's one.
@@ -539,13 +523,13 @@ $$('form[data-form]').forEach((form) => {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const fields = $$('input, select, textarea', form);
+    const fields = $$('input:not([type=radio]), input:checked, select, textarea', form);
     const bad = fields.filter((el) => !check(el));
     if (bad.length) { bad[0].focus(); return; }
 
     if (!cfg.endpoint) {
       const lines = fields.map((el) => {
-        const v = el.type === 'file' ? el.files[0]?.name : el.tagName === 'SELECT' ? el.selectedOptions[0].text : el.value.trim();
+        const v = el.type === 'file' ? el.files[0]?.name : el.tagName === 'SELECT' ? el.selectedOptions[0].text : el.type === 'radio' ? el.closest('label').textContent.trim() : el.value.trim();
         return v && `${labelOf(el)}: ${v}`;
       }).filter(Boolean);
       const url = `https://wa.me/${cfg.wa}?text=${encodeURIComponent([form.dataset.title, ...lines].join('\n'))}`;
