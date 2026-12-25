@@ -14,7 +14,9 @@ node build.mjs
 | Styles and behaviour | `assets/site.css`, `assets/site.js` |
 | Photos and video | `assets/img/`, `assets/promo.mp4` |
 
-Each photo has two sizes: `name.webp` (941 px wide) and `name-s.webp` (640 px wide).
+Each photo has two sizes, `name` (941 px wide) and `name-s` (640 px wide), each as `.avif` and `.webp`. Add all four files for a new photo.
+
+Colors, type, spacing, icons and copy rules are in [DESIGN.md](DESIGN.md).
 
 ## Before launch, in `src/data.mjs`
 

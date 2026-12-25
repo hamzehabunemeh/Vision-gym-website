@@ -1,18 +1,21 @@
 import { days, hours, site, week } from './data.mjs';
-import { context, day, esc, fullLogo, icon, mark, range, tubes, wordmark } from './ui.mjs';
+import { context, day, esc, backdrop, fullLogo, icon, logoShapes, mark, range, wordmark } from './ui.mjs';
 
 export const nav = [
-  ['index', ['Home', 'الرئيسية']],
   ['membership', ['Membership', 'الاشتراكات']],
-  ['trainers', ['Trainers', 'المدربون']],
-  ['opening-hours', ['Opening hours', 'أوقات الدوام']],
   ['services', ['Services', 'الخدمات']],
   ['classes', ['Classes schedule', 'جدول الحصص']],
+  ['trainers', ['Trainers', 'المدربون']],
+  ['opening-hours', ['Opening hours', 'أوقات الدوام']],
+  ['contact', ['Contact us', 'تواصل معنا']],
+];
+/** Under "More" on wide screens. */
+export const navMore = [
   ['fitness-tools', ['Fitness tools', 'حاسبات اللياقة']],
   ['gallery', ['Gallery', 'الصور']],
   ['careers', ['Careers', 'الوظائف']],
-  ['contact', ['Contact us', 'تواصل معنا']],
 ];
+const home = ['index', ['Home', 'الرئيسية']];
 
 /** Strings the browser script needs. */
 const strings = (c) => ({
@@ -34,6 +37,7 @@ const strings = (c) => ({
   sent: c.t(['We received your details and will call you.', 'وصلتنا تفاصيلك وسنتصل بك.']),
   failed: c.t([`This did not send. Check your connection and try again, or call ${site.phone}.`, `لم يتم الإرسال. تأكد من الاتصال وحاول مرة أخرى، أو اتصل على ${site.phone}.`]),
   days: days.map((d) => c.t(d)),
+  save: c.t(['{n} JOD less than paying monthly', 'أقل بـ {n} دينار من الدفع شهرياً']),
   bmi: c.t([['Underweight', 'Healthy range', 'Overweight', 'Obese range'], ['تحت الوزن', 'ضمن الوزن الصحي', 'وزن زائد', 'ضمن نطاق السمنة']]),
   kcal: c.t(['kcal', 'سعرة']),
 });
@@ -46,6 +50,9 @@ export const layout = (page, lang, version) => {
   const title = page.slug === 'index' ? t(page.title) : `${t(page.title)} | Vision Gym`;
   const abs = (dir) => `${site.url}${dir}${file === './' ? '' : file}`;
   const link = ([slug, label]) => `<li><a href="${slug === 'index' ? './' : `${slug}.html`}"${slug === page.slug ? ' aria-current="page"' : ''}>${t(label)}</a></li>`;
+  const trial = (label) => `<a class="btn" href="contact.html?type=trial">${label}</a>`;
+  const forms = ['contact', 'careers'].includes(page.slug);
+  const chat = `<a class="wa" href="https://wa.me/${site.phoneIntl}" aria-label="${t(['Message us on WhatsApp', 'راسلنا على واتساب'])}">${icon.whatsapp}</a>`;
   const business = {
     '@context': 'https://schema.org', '@type': 'HealthClub', name: 'Vision Gym Jordan', url: site.url,
     telephone: `+${site.phoneIntl}`, email: site.email, address: { '@type': 'PostalAddress', addressLocality: 'Amman', addressCountry: 'JO' },
@@ -64,7 +71,7 @@ ${baseTag}
 <title>${title}</title>
 <meta name="description" content="${esc(t(page.description))}">
 ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">' : ''}
-<meta name="theme-color" content="#070d14">
+<meta name="theme-color" content="#0c0f11">
 <link rel="canonical" href="${abs(c.ar ? 'ar/' : '')}">
 <link rel="alternate" hreflang="en" href="${abs('')}">
 <link rel="alternate" hreflang="ar" href="${abs('ar/')}">
@@ -81,7 +88,7 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <meta property="og:type" content="website">
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${base}assets/apple-touch-icon.png">
-${(c.ar ? ['almarai-800', 'almarai-400'] : ['latin']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
+${(c.ar ? ['almarai-800', 'almarai-400', 'archivo'] : ['archivo']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${base}assets/site.css?v=${version}">
 <script>document.documentElement.classList.add('js','move')</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
@@ -89,12 +96,15 @@ ${(c.ar ? ['almarai-800', 'almarai-400'] : ['latin']).map((f) => `<link rel="pre
 </head>
 <body class="page-${page.slug}">
 <a class="skip" href="#main">${t(['Skip to content', 'انتقل إلى المحتوى'])}</a>
-<div class="ambient" aria-hidden="true"><div>${tubes}</div></div>
+${logoShapes}
+<div class="ambient" aria-hidden="true"><div>${backdrop}</div></div>
 <header class="top">
   <div class="bar">
     <a class="brand" href="./" aria-label="Vision Gym, ${t(['home', 'الرئيسية'])}">${mark()}${wordmark}</a>
-    <nav id="menu" class="menu" aria-label="${t(['Main', 'القائمة الرئيسية'])}"><ul>${nav.map(link).join('')}</ul></nav>
+    <nav id="menu" class="menu" aria-label="${t(['Main', 'القائمة الرئيسية'])}"><ul>${nav.map(link).join('')}<li class="more${navMore.some(([n]) => n === page.slug) ? ' here' : ''}"><button type="button" aria-expanded="false" aria-controls="more">${t(['More', 'المزيد'])}${icon.down}</button><ul id="more">${navMore.map(link).join('')}</ul></li></ul>
+      <div class="menu-end">${trial(t(['Book a free trial', 'احجز جلسة مجانية']))}<a class="btn ghost" href="tel:+${site.phoneIntl}">${icon.phone}<span dir="ltr">${site.phone}</span></a></div></nav>
     <a class="lang" href="${other || './'}" lang="${c.ar ? 'en' : 'ar'}" hreflang="${c.ar ? 'en' : 'ar'}">${c.ar ? 'English' : 'عربي'}</a>
+    ${page.slug === 'contact' ? '' : trial(t(['Book a free trial', 'احجز جلسة مجانية']))}
     <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="${t(['Menu', 'القائمة'])}"><i></i><i></i></button>
   </div>
 </header>
@@ -104,7 +114,7 @@ ${page.body(c)}
 <footer>
   <div class="wrap foot">
     <div>${fullLogo}<p class="status" data-status></p></div>
-    <nav aria-label="${t(['Footer', 'روابط أسفل الصفحة'])}"><ul>${nav.map(link).join('')}</ul></nav>
+    <nav aria-label="${t(['Footer', 'روابط أسفل الصفحة'])}"><ul>${[home, ...nav, ...navMore].map(link).join('')}</ul></nav>
     <address>
       <a href="tel:+${site.phoneIntl}" dir="ltr">${site.phone}</a>
       <a href="mailto:${site.email}">${site.email}</a>
@@ -119,7 +129,7 @@ ${page.body(c)}
     </dl>
   </div>
 </footer>
-<a class="wa" href="https://wa.me/${site.phoneIntl}" aria-label="${t(['Message us on WhatsApp', 'راسلنا على واتساب'])}">${icon.whatsapp}</a>
+<aside class="dock" aria-label="${t(['Quick contact', 'تواصل سريع'])}">${forms ? '' : trial(t(['Book a free trial', 'احجز جلسة مجانية']))}${chat}</aside>
 <script type="application/json" id="cfg">${JSON.stringify({ hours, wa: site.phoneIntl, endpoint: site.formEndpoint, s: strings(c) })}</script>
 <script src="${base}assets/site.js?v=${version}" defer></script>
 </body>

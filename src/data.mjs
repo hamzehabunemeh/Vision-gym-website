@@ -50,12 +50,12 @@ export const packs = [
 
 // SAMPLE trainers.
 export const trainers = [
-  { name: ['Omar Haddad', 'عمر حداد'], role: ['Strength training', 'تدريب القوة'], bio: ['Barbell basics, done properly, then heavier.', 'أساسيات البار بشكل صحيح، ثم أوزان أثقل.'], days: [6, 0, 1, 2, 3] },
-  { name: ['Lina Qasem', 'لينا قاسم'], role: ['EMS training', 'تدريب EMS'], bio: ['Runs suit sessions and adjusts every pulse to you.', 'جلسات البدلة، مع ضبط كل نبضة حسب جسمك.'], days: [6, 1, 3, 4] },
-  { name: ['Yazan Khoury', 'يزن خوري'], role: ['Functional and conditioning', 'لياقة وتمارين وظيفية'], bio: ['Kettlebells, bag work and short, hard intervals.', 'كيتل بل وكيس ملاكمة وفترات قصيرة قوية.'], days: [0, 2, 3, 5] },
-  { name: ['Dana Masri', 'دانا المصري'], role: ['Mobility and core', 'المرونة وعضلات الوسط'], bio: ['Better movement first. Everything else gets easier.', 'الحركة الصحيحة أولاً، وبعدها كل شيء أسهل.'], days: [6, 0, 2, 4] },
-  { name: ['Tareq Nassar', 'طارق نصار'], role: ['Personal training', 'التدريب الشخصي'], bio: ['One plan, one client, checked every session.', 'خطة واحدة لكل متدرب، ومتابعة في كل جلسة.'], days: [0, 1, 2, 3, 4] },
-  { name: ['Rania Saleh', 'رانيا صالح'], role: ['Group classes', 'الحصص الجماعية'], bio: ['Keeps a full room moving at its own pace.', 'تقود الحصة كاملة، وكل شخص على إيقاعه.'], days: [6, 1, 3, 5] },
+  { name: ['Omar Haddad', 'عمر حداد'], role: ['Strength training', 'تدريب القوة'], bio: ['Teaches the squat, bench and deadlift from an empty bar up.', 'يعلّم السكوات والبنش والديدلفت، بدءاً من البار الفارغ.'], days: [6, 0, 1, 2, 3] },
+  { name: ['Lina Qasem', 'لينا قاسم'], role: ['EMS training', 'تدريب EMS'], bio: ['Runs the EMS suit sessions.', 'تدير جلسات بدلة EMS.'], days: [6, 1, 3, 4] },
+  { name: ['Yazan Khoury', 'يزن خوري'], role: ['Functional and conditioning', 'لياقة وتمارين وظيفية'], bio: ['Kettlebells, the boxing bag and interval training.', 'كيتل بل وكيس الملاكمة وتمارين متقطعة.'], days: [0, 2, 3, 5] },
+  { name: ['Dana Masri', 'دانا المصري'], role: ['Mobility and core', 'المرونة وعضلات الوسط'], bio: ['Hips, shoulders and back, for people who sit all day.', 'الحوض والكتفان والظهر، لمن يجلس طوال اليوم.'], days: [6, 0, 2, 4] },
+  { name: ['Tareq Nassar', 'طارق نصار'], role: ['Personal training', 'التدريب الشخصي'], bio: ['Weight loss and beginners, one to one.', 'للمبتدئين ولمن يريد إنزال وزنه، تدريب فردي.'], days: [0, 1, 2, 3, 4] },
+  { name: ['Rania Saleh', 'رانيا صالح'], role: ['Group classes', 'الحصص الجماعية'], bio: ['Teaches the HIIT classes.', 'تعطي حصص HIIT.'], days: [6, 1, 3, 5] },
 ];
 
 // SAMPLE timetable. day: 0 = Sunday. t: trainer number in the list above, from 0.
