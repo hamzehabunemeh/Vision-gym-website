@@ -22,3 +22,10 @@ Each photo has two sizes: `name.webp` (941 px wide) and `name-s.webp` (640 px wi
 2. Set `url` to the real domain.
 3. Set `formEndpoint` once email delivery works. Until then the booking and careers forms open WhatsApp with the details filled in. The endpoint receives a `multipart/form-data` POST with the form's fields, `form` (`booking` or `careers`) and, for careers, the file `cv`. It should answer with a 2xx status only when the email was accepted.
 4. Set `preview` to `false`. This removes the "sample" notes and lets search engines list the site.
+
+## Moving to Cloudflare
+
+- `node build.mjs` writes `_headers` (security policy and caching). Cloudflare applies it on its own; do not edit it by hand.
+- iPhone video: Workers static assets ignore `Range` requests, which Safari needs to play video. Serve `/assets/promo.mp4` through a small Worker that answers `206 Partial Content`, then check the film on a real iPhone. See https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
+- The form endpoint must check every field and the CV's type and size again on the server, limit how often one visitor can send, and add a spam check. Keep keys in Cloudflare secrets, never in this repository.
+- Add a privacy page before the forms start storing or emailing names, phone numbers and CVs.

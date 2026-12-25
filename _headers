@@ -1,0 +1,17 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://hamzehabunemeh.github.io 'sha256-FWklEpuFeEsJD3cOMwT37/QtEzafmYIwCGeGaJROouA=' 'sha256-jzL/1/GTulrXmexS7t+xwD6/mcoLbttEH/AZRIOv8OY='; style-src 'self' https://hamzehabunemeh.github.io 'unsafe-inline'; img-src 'self' https://hamzehabunemeh.github.io blob:; media-src 'self' https://hamzehabunemeh.github.io; font-src 'self' https://hamzehabunemeh.github.io; connect-src 'self'; base-uri 'self' https://hamzehabunemeh.github.io; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+/assets/*.css
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/img/*
+  Cache-Control: public, max-age=86400
+/assets/*.mp4
+  Cache-Control: public, max-age=86400

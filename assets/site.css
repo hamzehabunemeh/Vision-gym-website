@@ -358,7 +358,7 @@ body:not(.page-index) .ambient div{opacity:.62}
 .result{padding:1rem 1.2rem;border-radius:14px;background:rgb(60 196 240/.14);border:1px solid var(--lit)}
 .result.bad{background:rgb(255 141 121/.12);border-color:#ff8d79}.result a{display:inline-block;margin-inline-start:.4rem;font-weight:600}
 .contact dl{margin-block:1.4rem 1.8rem}.contact dl div{padding:.9rem 0;border-bottom:1px solid var(--line)}
-.contact dt{color:var(--dim);font-size:.94rem}.contact dd{font-weight:500;overflow-wrap:anywhere}
+.contact dt{color:var(--dim);font-size:.94rem}.contact dd{font-weight:500;overflow-wrap:anywhere}.contact dd a{display:inline-block;padding-block:.3rem}
 .contact aside img{border-radius:24px;aspect-ratio:4/5;object-fit:cover;width:100%}
 @media (max-width:900px){.contact{grid-template-columns:1fr}}
 @media (max-width:560px){.form{grid-template-columns:1fr}}

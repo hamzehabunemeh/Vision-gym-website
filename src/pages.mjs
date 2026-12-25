@@ -1,5 +1,5 @@
 import { bookingTypes, classes, hours, included, packs, schedule, site, terms, trainers, week } from './data.mjs';
-import { clock, day, esc, fill, icon, img, mark, range, sample } from './ui.mjs';
+import { clock, context, day, esc, fill, icon, img, mark, range, sample } from './ui.mjs';
 
 const btn = (href, label, kind = '') => `<a class="btn ${kind}" href="${href}">${label}</a>`;
 const opening = (c, lines, text, extra = '') => `
@@ -42,7 +42,7 @@ const serviceStack = (c, full) => `<ul class="stack" data-stack>${services.map((
     : s.id === 'class' ? btn('classes.html', t(['See the classes schedule', 'شاهد جدول الحصص']), 'ghost')
       : s.id === 'ems' ? btn('./#ems', t(['How EMS works', 'كيف يعمل EMS']), 'ghost') : '';
   return `
-  <li id="${s.id}"><article style="background-image:url(${c.base}assets/img/${s.image}-b.webp)">
+  <li${full ? ` id="${s.id}"` : ''}><article style="background-image:url(${c.base}assets/img/${s.image}-b.webp)">
     <div class="pic">${img(c, s.image, '', { sizes: '(max-width: 900px) 92vw, 640px' })}</div>
     <div class="glass"><${full ? 'h2' : 'h3'}>${t(s.name)}</${full ? 'h2' : 'h3'}><p>${t(full ? s.text : s.line)}</p><div class="actions">${book}${more}</div></div>
     <i class="shade"></i>
@@ -224,7 +224,10 @@ ${closing(c)}`;
   {
     slug: 'opening-hours',
     title: ['Opening hours', 'أوقات الدوام'],
-    description: ['Vision Gym opening hours: Saturday to Wednesday 6 AM to 10 PM, Thursday 10 AM to 6 PM, Friday 10 AM to 4 PM.', 'أوقات دوام Vision Gym: السبت إلى الأربعاء 6 صباحاً إلى 10 مساءً، الخميس 10 صباحاً إلى 6 مساءً، الجمعة 10 صباحاً إلى 4 مساءً.'],
+    description: [
+      `Vision Gym opening hours: Saturday to Wednesday ${range(context('en'), 6)}, Thursday ${range(context('en'), 4)}, Friday ${range(context('en'), 5)}.`,
+      `أوقات دوام Vision Gym: السبت إلى الأربعاء ${range(context('ar'), 6)}، الخميس ${range(context('ar'), 4)}، الجمعة ${range(context('ar'), 5)}.`,
+    ],
     body: (c) => {
       const { t } = c;
       return `
@@ -264,7 +267,7 @@ ${opening(c, t([['This week', 'on the floor'], ['حصص', 'هذا الأسبوع
     <section data-day="${d}"><h2>${day(c, d)}</h2><ul>${schedule.filter((s) => s.day === d).map((s) => {
       const [h, m] = s.at.split(':').map(Number);
       const when = clock(c, h, m);
-      const q = new URLSearchParams({ type: 'class', class: t(classes[s.c]), day: d, at: when });
+      const q = new URLSearchParams({ type: 'class', class: t(classes[s.c]), day: d, at: when, h: h + m / 60 });
       return `<li data-c="${s.c}"><a href="contact.html?${esc(q)}"><time datetime="${s.at}">${when}</time><b>${t(classes[s.c])}</b><span>${t(trainers[s.t].name)}</span><span>${s.min} ${t(['min', 'دقيقة'])}</span></a></li>`;
     }).join('')}</ul></section>`).join('')}
   </div>
@@ -348,7 +351,7 @@ ${opening(c, t([['Work with us'], ['اعمل معنا']]), t(['Tell us the job y
   {
     slug: 'contact',
     title: ['Contact us', 'تواصل معنا'],
-    description: ['Book a session at Vision Gym, Amman, or ask a question. Phone and WhatsApp 0798888711.', 'احجز جلسة في Vision Gym عمّان أو اسألنا. هاتف وواتساب 0798888711.'],
+    description: [`Book a session at Vision Gym, Amman, or ask a question. Phone and WhatsApp ${site.phone}.`, `احجز جلسة في Vision Gym عمّان أو اسألنا. هاتف وواتساب ${site.phone}.`],
     body: (c) => {
       const { t } = c;
       return `
