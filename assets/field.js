@@ -229,8 +229,8 @@ void main(){
     }
     if (steps) {
       const t = topOf(steps);
-      key(t, { s: 'wave', y: phone ? -0.6 : -0.45, a: 0.7, l: 0.35 });
-      key(t + steps.offsetHeight - H, { s: 'wave', y: phone ? -0.6 : -0.45, a: 0.7, l: 1 });
+      key(t, { s: 'wave', y: phone ? -0.72 : -0.55, a: 0.45, l: 0.15 });
+      key(t + steps.offsetHeight - H, { s: 'wave', y: phone ? -0.72 : -0.55, a: 0.45, l: 0.45 });
       key(t + steps.offsetHeight - H * 0.1, { s: 'wave', y: -0.6, a: 0 });
     }
     if (opening) {
