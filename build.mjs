@@ -10,6 +10,7 @@ const root = new URL('.', import.meta.url);
 const version = createHash('sha1')
   .update(readFileSync(new URL('assets/site.css', root)))
   .update(readFileSync(new URL('assets/site.js', root)))
+  .update(readFileSync(new URL('assets/field.js', root)))
   .digest('hex').slice(0, 8);
 
 mkdirSync(new URL('ar/', root), { recursive: true });

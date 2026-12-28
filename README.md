@@ -12,6 +12,7 @@ node build.mjs
 | Page text and layout | `src/pages.mjs` |
 | Header, footer, menu | `src/layout.mjs` |
 | Styles and behaviour | `assets/site.css`, `assets/site.js` |
+| The light strands behind the pages | `assets/field.js` |
 | Photos and video | `assets/img/`, `assets/promo.mp4` |
 
 Each photo has two sizes, `name` (941 px wide) and `name-s` (640 px wide), each as `.avif` and `.webp`. Add all four files for a new photo.
