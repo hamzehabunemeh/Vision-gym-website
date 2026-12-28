@@ -1,5 +1,5 @@
 import { days, hours, site, week } from './data.mjs';
-import { context, day, esc, backdrop, fullLogo, icon, logoShapes, mark, range, wordmark } from './ui.mjs';
+import { context, day, esc, fullLogo, icon, logoShapes, mark, range, wordmark } from './ui.mjs';
 
 export const nav = [
   ['membership', ['Membership', 'الاشتراكات']],
@@ -71,7 +71,7 @@ ${baseTag}
 <title>${title}</title>
 <meta name="description" content="${esc(t(page.description))}">
 ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">' : ''}
-<meta name="theme-color" content="#0c0f11">
+<meta name="theme-color" content="#050607">
 <link rel="canonical" href="${abs(c.ar ? 'ar/' : '')}">
 <link rel="alternate" hreflang="en" href="${abs('')}">
 <link rel="alternate" hreflang="ar" href="${abs('ar/')}">
@@ -88,7 +88,7 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <meta property="og:type" content="website">
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${base}assets/apple-touch-icon.png">
-${(c.ar ? ['almarai-800', 'almarai-400', 'archivo'] : ['archivo']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
+${(c.ar ? ['almarai-300', 'almarai-400', 'anybody'] : ['anybody']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${base}assets/site.css?v=${version}">
 <script>document.documentElement.classList.add('js','move')</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
@@ -97,7 +97,7 @@ ${(c.ar ? ['almarai-800', 'almarai-400', 'archivo'] : ['archivo']).map((f) => `<
 <body class="page-${page.slug}">
 <a class="skip" href="#main">${t(['Skip to content', 'انتقل إلى المحتوى'])}</a>
 ${logoShapes}
-<div class="ambient" aria-hidden="true"><div>${backdrop}</div></div>
+<canvas class="strands" aria-hidden="true"></canvas>
 <header class="top">
   <div class="bar">
     <a class="brand" href="./" aria-label="Vision Gym, ${t(['home', 'الرئيسية'])}">${mark()}${wordmark}</a>
@@ -132,6 +132,7 @@ ${page.body(c)}
 <aside class="dock" aria-label="${t(['Quick contact', 'تواصل سريع'])}">${forms ? '' : trial(t(['Book a free trial', 'احجز جلسة مجانية']))}${chat}</aside>
 <script type="application/json" id="cfg">${JSON.stringify({ hours, wa: site.phoneIntl, endpoint: site.formEndpoint, s: strings(c) })}</script>
 <script src="${base}assets/site.js?v=${version}" defer></script>
+<script src="${base}assets/field.js?v=${version}" defer></script>
 </body>
 </html>
 `;

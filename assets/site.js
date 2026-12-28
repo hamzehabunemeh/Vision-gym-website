@@ -4,7 +4,7 @@ const cfg = JSON.parse($('#cfg').textContent);
 const S = cfg.s;
 const rtl = document.dir === 'rtl';
 /* Android turns this on by itself with battery saver or "remove animations", so it must not strip the site.
-   Scroll scenes still follow the finger; 3D turns, background drift and self-running motion are dropped. */
+   Scroll scenes still follow the finger; 3D turns and self-running motion are dropped. */
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wide = matchMedia('(min-width: 901px)');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -26,7 +26,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => { if (!e.target.closest('.top')) setMenu(false); if (!e.target.closest('.more')) setMore(false); });
 
 /* Phones: the booking bar on the home page appears once the first screen's own button has gone */
-const past = () => document.body.classList.toggle('past', scrollY > innerHeight * 0.4);
+const past = () => { document.body.classList.toggle('past', scrollY > innerHeight * 0.4); document.body.classList.toggle('gone', scrollY > 24); };
 addEventListener('scroll', past, { passive: true });
 past();
 
@@ -38,6 +38,8 @@ const amman = () => {
 };
 const showStatus = () => {
   const now = amman();
+  document.documentElement.dataset.today = now.day;
+  $$('.dial i').forEach((el) => { el.style.rotate = `${now.h * 15}deg`; });
   const [o, c] = cfg.hours[now.day];
   const open = now.h >= o && now.h < c;
   const next = (now.day + 1) % 7;
@@ -94,14 +96,14 @@ $$('[data-words]').forEach((el) => {
   /* Hero */
   const hero = $('[data-hero]');
   if (hero) {
-    const [text, film, giant, promise, words, controls] = ['.hero-text', '.frame-move', '.giant', '.promise', '[data-words]', '.controls'].map((s) => $(s, hero));
+    const [text, film, promise, words, controls] = ['.hero-text', '.frame-move', '.promise', '[data-words]', '.controls'].map((s) => $(s, hero));
     const m = {};
     scenes.push({
       measure() {
         film.style.transform = '';
         const pin = $('.hero-pin', hero).getBoundingClientRect();
         const r = film.getBoundingClientRect();
-        Object.assign(m, { top: topOf(hero), run: hero.offsetHeight - vh, dx: vw / 2 - (r.left + r.width / 2), dy: vh / 2 - (r.top - pin.top + r.height / 2), gw: giant.offsetWidth });
+        Object.assign(m, { top: topOf(hero), run: hero.offsetHeight - vh, dx: vw / 2 - (r.left + r.width / 2), dy: vh / 2 - (r.top - pin.top + r.height / 2) });
         // Phones: the film fills the width, so its own titles stay whole. Wider screens: almost full height.
         m.k = wide.matches ? (vh * 0.94) / r.height : (vw * 0.94) / r.width;
       },
@@ -117,37 +119,37 @@ $$('[data-words]').forEach((el) => {
         text.style.visibility = away === 1 ? 'hidden' : '';
         controls.style.opacity = 1 - part(p, 0.03, 0.14);
         controls.style.visibility = p > 0.14 ? 'hidden' : '';
-        giant.style.visibility = p > 0.04 ? 'visible' : '';
-        giant.style.transform = `translate3d(${flip * mix(vw, -m.gw * 0.9, part(p, 0.04, 1))}px,0,0)`;
         promise.style.transform = `translate3d(0,${mix(vh * 1.1, 0, ease(part(p, 0.4, 0.68)))}px,0)`;
         words.style.setProperty('--p', part(p, 0.58, 0.93).toFixed(3));
       },
     });
   }
 
-  /* Walk through the gym */
+  /* Walk through the gym: the photos hang on both sides of a corridor and you move down it */
   const walk = $('[data-walk]');
   if (walk) {
-    const row = $('.walk-row', walk);
-    const bar = $('.walk-bar i', walk);
-    const figs = $$('figure', walk).map((el) => ({ el, img: $('img', el) }));
+    const figs = $$('figure', walk);
+    const gap = 1.5;
     const m = {};
     scenes.push({
-      measure() {
-        Object.assign(m, { top: topOf(walk), h: walk.offsetHeight, extra: row.offsetWidth - vw });
-        // Distance of each photo from the starting edge of the row.
-        figs.forEach((f) => { f.at = rtl ? row.offsetWidth - f.el.offsetLeft - f.el.offsetWidth / 2 : f.el.offsetLeft + f.el.offsetWidth / 2; });
-      },
+      measure() { m.top = topOf(walk); m.h = walk.offsetHeight; },
       draw() {
         if (y < m.top - vh || y > m.top + m.h) return;
-        const p = clamp((y - m.top) / (m.h - vh));
-        row.style.transform = `translate3d(${-flip * p * m.extra}px,0,0)`;
-        bar.style.transform = `scaleX(${p})`;
-        figs.forEach((f) => {
-          const d = clamp((f.at - p * m.extra - vw / 2) / (vw * (wide.matches ? 0.5 : 0.8)), -1.6, 1.6);
-          const a = Math.abs(d);
-          f.el.style.transform = `perspective(1100px) translate3d(0,${a * 26}px,0) rotateY(${calm ? 0 : -d * 34 * flip}deg) scale(${1.05 - a * 0.22})`;
-          f.img.style.transform = `translate3d(${calm ? 0 : -d * 8 * flip}%,0,0)`;
+        const p = (y - m.top) / (m.h - vh);
+        const eye = p * (figs.length - 1 + 0.4) * gap - 0.4 * gap;
+        figs.forEach((el, i) => {
+          const far = i * gap - eye;
+          const last = i === figs.length - 1;
+          const near = last ? Math.max(far, 0) : far;
+          if (near < -0.86 || near > 5.5) { el.style.visibility = 'hidden'; return; }
+          const s = 1 / (1 + near);
+          const side = (i % 2 ? 1 : -1) * flip;
+          // The last photo ends in the middle, facing you.
+          const turn = last ? clamp(near / gap) : 1;
+          el.style.visibility = 'visible';
+          el.style.zIndex = 20 - i;
+          el.style.opacity = clamp((5.5 - near) / 2.2) * clamp((near + 0.86) * 3.2);
+          el.style.transform = `translate3d(${side * turn * vw * (wide.matches ? 0.25 : 0.24) * s}px,0,0) scale(${s}) perspective(1200px) rotateY(${calm ? 0 : -side * turn * 24}deg)`;
         });
       },
     });
@@ -241,16 +243,6 @@ $$('[data-words]').forEach((el) => {
     },
   });
 
-  /* The logo's mark drifts behind the page */
-  const shape = $('.ambient div');
-  if (!calm) scenes.push({
-    measure() {},
-    draw() {
-      const t = y / vh;
-      shape.style.transform = `translate3d(${Math.sin(t * 0.55) * -14 * flip}vw,${Math.sin(t * 0.4) * -16}vh,0) rotate(${t * 7 * flip}deg) scale(${1 + Math.min(t, 8) * 0.05})`;
-    },
-  });
-
   let raf = 0;
   let before = 0;
   const frame = (now) => {
@@ -325,6 +317,16 @@ $$('.frame').forEach((frame) => {
   if (document.readyState === 'complete') io.observe(v); else addEventListener('load', () => io.observe(v));
 });
 
+/* ---------- EMS level ---------- */
+$$('[data-level]').forEach((el) => {
+  const out = $('[data-level-out]');
+  const show = () => { out.textContent = el.value; el.style.setProperty('--at', `${el.value * 10}%`); };
+  el.addEventListener('input', show);
+  show();
+});
+/** Tells the strand field (field.js) what to show. */
+const field = (detail) => document.dispatchEvent(new CustomEvent('field', { detail }));
+
 /* ---------- Membership ---------- */
 $$('[data-terms]').forEach((form) => {
   const total = $('[data-total]', form);
@@ -332,6 +334,7 @@ $$('[data-terms]').forEach((form) => {
     const r = $('input:checked', form);
     const to = +r.dataset.price;
     const from = +total.textContent;
+    field({ term: +r.dataset.months });
     $('[data-term]', form).textContent = r.dataset.name;
     $('.save', form).textContent = +r.dataset.save ? S.save.replace('{n}', r.dataset.save) : '';
     $('[data-join]', form).href = `contact.html?type=membership&term=${encodeURIComponent(r.dataset.name)}`;
@@ -361,7 +364,9 @@ $$('[data-classes]').forEach((box) => $('.chips', box).addEventListener('click',
 $$('[data-calc]').forEach((box) => {
   const out = Object.fromEntries($$('[data-o]', box).map((el) => [el.dataset.o, el]));
   const val = (id) => +$(`#${id}`).value;
+  const paint = () => ['age', 'height', 'weight'].forEach((id) => { const r = $(`#${id}`); r.style.setProperty('--at', `${(r.value - r.min) / (r.max - r.min) * 100}%`); });
   const run = () => {
+    paint();
     const [age, cm, kg] = [val('age'), val('height'), val('weight')];
     const bmi = kg / (cm / 100) ** 2;
     const bmr = 10 * kg + 6.25 * cm - 5 * age + ($('[name=sex]:checked', box).value === 'm' ? 5 : -161);
@@ -371,6 +376,7 @@ $$('[data-calc]').forEach((box) => {
     out.bmi.textContent = shown.toFixed(1);
     out.band.textContent = S.bmi[shown < 18.5 ? 0 : shown < 25 ? 1 : shown < 30 ? 2 : 3];
     out.pin.style.left = `${clamp((bmi - 15) / 25) * 100}%`;
+    field({ level: (val('activity') - 1.2) / 0.7 });
     out.bmr.innerHTML = kcal(bmr);
     out.tdee.innerHTML = kcal(bmr * val('activity'));
   };
