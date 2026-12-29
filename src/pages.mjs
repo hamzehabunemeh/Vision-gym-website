@@ -145,7 +145,7 @@ export const pages = [
       <div class="frame-move"><div class="frame" data-tilt>
         <div class="frame-in">
           <video poster="${base}assets/img/promo.webp" data-src="${base}assets/promo.mp4" width="720" height="1280" muted loop playsinline preload="none" aria-label="${t(['Short film of the gym', 'فيديو قصير عن النادي'])}"></video>
-          <div class="controls"><button type="button" data-play aria-label="${t(['Play video', 'تشغيل الفيديو'])}">${icon.play}</button><button type="button" data-sound aria-pressed="false">${icon.sound}<span>${t(['Sound off', 'الصوت مكتوم'])}</span></button></div>
+          <div class="controls"><button type="button" data-play aria-label="${t(['Play video', 'تشغيل الفيديو'])}">${icon.play}</button><button type="button" data-sound aria-pressed="false"><i class="knob"><b>${icon.sound}</b></i><span>${t(['Sound off', 'الصوت مكتوم'])}</span></button></div>
         </div>
       </div></div>
     </div>
@@ -297,7 +297,7 @@ ${closing(c)}`;
 ${opening(c, 'muscle', t([['BMI, BMR', 'and TDEE'], ['حاسبات', 'اللياقة']]), t(['Move the sliders to your age, height and weight. All three results change with them.', 'حرّك المؤشرات إلى عمرك وطولك ووزنك، فتظهر نتائج BMI وBMR وTDEE مباشرة.']))}
 <section class="wrap calc" data-calc>
   <form>
-    <fieldset class="seg"><legend>${t(['Sex', 'الجنس'])}</legend><label><input type="radio" name="sex" value="m" checked><span>${t(['Male', 'ذكر'])}</span></label><label><input type="radio" name="sex" value="f"><span>${t(['Female', 'أنثى'])}</span></label></fieldset>
+    <fieldset class="seg"><legend>${t(['Sex', 'الجنس'])}</legend><div><label><input type="radio" name="sex" value="m" checked><i></i><span>${t(['Male', 'ذكر'])}</span></label><label><input type="radio" name="sex" value="f"><span>${t(['Female', 'أنثى'])}</span></label></div></fieldset>
     ${slide('age', ['Age', 'العمر'], 18, 80, 30, ['years', 'سنة'])}
     ${slide('height', ['Height', 'الطول'], 130, 215, 172, ['cm', 'سم'])}
     ${slide('weight', ['Weight', 'الوزن'], 35, 200, 75, ['kg', 'كغ'])}

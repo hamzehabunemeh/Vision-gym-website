@@ -25,6 +25,54 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.top')) setMenu(false); if (!e.target.closest('.more')) setMore(false); });
 
+/* Language switch: let the ring slide across, then open the other language */
+const lang = document.querySelector('.lang');
+lang.addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  e.preventDefault();
+  lang.classList.add('going');
+  setTimeout(() => { location.href = lang.href; }, 240);
+});
+addEventListener('pageshow', () => lang.classList.remove('going'));
+
+/* Glass on the bars and main buttons. Solid instead when the browser can't blur, the visitor prefers it, or scrolling is slow on this device. */
+const canBlur = CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)');
+if (canBlur && CSS.supports('selector(:where(a))') && !matchMedia('(prefers-reduced-transparency: reduce)').matches) {
+  let slow = false;
+  try { slow = sessionStorage.getItem('solid') === '1'; } catch { /* storage blocked */ }
+  if (!slow) {
+    document.body.classList.add('glassy');
+    /* The bars darken what is behind them more while they cross a light section, so their text stays readable */
+    const bars = [document.querySelector('.top'), document.querySelector('.dock')].filter(Boolean);
+    const lights = [...document.querySelectorAll('.light, .closing')];
+    const shade = () => {
+      const areas = lights.map((l) => l.getBoundingClientRect());
+      const over = bars.map((b) => { const r = b.getBoundingClientRect(); return areas.some((a) => a.top < r.bottom && a.bottom > r.top); });
+      bars.forEach((b, i) => b.classList.toggle('on-light', over[i]));
+    };
+    addEventListener('scroll', shade, { passive: true });
+    addEventListener('resize', shade);
+    shade();
+    const gaps = [];
+    let last = 0, moved = 0;
+    const tick = (t) => {
+      if (last && t - last < 400) gaps.push(t - last);
+      last = t;
+      if (gaps.length >= 90) {
+        if (gaps.sort((a, b) => a - b)[45] > 40) {
+          document.body.classList.remove('glassy');
+          try { sessionStorage.setItem('solid', '1'); } catch { /* storage blocked */ }
+        }
+        removeEventListener('scroll', start);
+        return;
+      }
+      if (t - moved < 200) requestAnimationFrame(tick); else last = 0;
+    };
+    const start = () => { const idle = performance.now() - moved > 200; moved = performance.now(); if (idle) requestAnimationFrame(tick); };
+    addEventListener('scroll', start, { passive: true });
+  }
+}
+
 /* Phones: the booking bar on the home page appears once the first screen's own button has gone */
 const past = () => { document.body.classList.toggle('past', scrollY > innerHeight * 0.4); document.body.classList.toggle('gone', scrollY > 24); };
 addEventListener('scroll', past, { passive: true });
@@ -117,8 +165,10 @@ $$('[data-words]').forEach((el) => {
         text.style.opacity = 1 - away;
         text.style.transform = `translate3d(${wide.matches ? -160 * flip * away : 0}px,${-90 * away}px,0)`;
         text.style.visibility = away === 1 ? 'hidden' : '';
-        controls.style.opacity = 1 - part(p, 0.03, 0.14);
-        controls.style.visibility = p > 0.14 ? 'hidden' : '';
+        // On phones the controls start below the fold, so they stay until the text panel rises over the film.
+        const [from, to] = wide.matches ? [0.03, 0.14] : [0.38, 0.46];
+        controls.style.opacity = 1 - part(p, from, to);
+        controls.style.visibility = p > to ? 'hidden' : '';
         promise.style.transform = `translate3d(0,${mix(vh * 1.1, 0, ease(part(p, 0.4, 0.68)))}px,0)`;
         words.style.setProperty('--p', part(p, 0.58, 0.93).toFixed(3));
       },
