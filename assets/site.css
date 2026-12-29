@@ -192,7 +192,10 @@ button{cursor:pointer}
 .frame-move{justify-self:end;width:min(100%,calc(min(70*var(--sv),660px)*9/16))}
 .frame{--rx:0deg;--ry:0deg;padding:1.5px;border-radius:var(--r3);background:var(--blue);box-shadow:0 0 36px rgb(27 166 211/.42);transform:perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .5s var(--ease)}
 .frame-in{position:relative;overflow:hidden;border-radius:calc(var(--r3) - 1.5px);background:#000}
-.frame video{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+/* The film rounds its own corners too: some browsers draw a playing video on a separate layer that ignores the frame's rounding while the frame tilts. */
+.frame{--in:calc(var(--r3) - 1.5px)}
+.frame-in{isolation:isolate;clip-path:inset(0 round var(--in))}
+.frame video{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;border-radius:var(--in);clip-path:inset(0 round var(--in))}
 .controls{position:absolute;inset:auto .9rem .9rem;display:flex;justify-content:space-between}
 .controls button{display:flex;align-items:center;gap:var(--s2);min-height:2.75rem;min-width:2.75rem;justify-content:center;padding:var(--s1) var(--s3);border:0;border-radius:1.4rem;font-size:var(--t-s);color:#fff;background:var(--n-950);transition:background-color var(--fast)}
 .controls button:hover{background:var(--n-700)}
