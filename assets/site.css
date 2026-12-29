@@ -74,6 +74,17 @@ button{cursor:pointer}
 .strands{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
 .no-strands .strands{display:none}
 
+/* The welcome, once per visit: the strands gather into the logo, then open into the page's own shape (field.js).
+   The page is ready underneath and appears after --open even if the scripts never arrive. */
+.hello{--open:.85s}
+.hello-name{display:none}
+.hello .hello-name{position:fixed;z-index:1;top:calc(50*var(--sv) + min(17*var(--sv),30vw));left:50%;width:min(44vw,15rem);translate:-50% 0;display:block;pointer-events:none;animation:hello-name 1s both}
+.hello-name .wordmark{width:100%;height:auto}
+.hello :is(.top,main,footer,.dock){animation:arrive .5s var(--open) var(--ease) backwards}
+.hello .load{animation-delay:var(--open)}
+@keyframes arrive{from{opacity:0;visibility:hidden}}
+@keyframes hello-name{0%,12%{opacity:0;clip-path:inset(0 50%)}58%,82%{opacity:1;clip-path:inset(0)}100%{opacity:0;clip-path:inset(0);visibility:hidden}}
+
 /* Buttons */
 .btn,.chips button,.viewer button,.controls button,.picks span{position:relative}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:3.25rem;padding:var(--s3) var(--s5);border:1px solid transparent;border-radius:var(--pad);background:var(--blue);color:var(--n-950);font-weight:500;line-height:1.3;text-decoration:none;text-align:center;transition:background-color var(--fast),border-color var(--fast),color var(--fast),transform var(--fast)}
