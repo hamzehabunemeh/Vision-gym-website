@@ -189,7 +189,9 @@ void main(){
   const term = $('[name=term]:checked');
   const state = { level: slider ? slider.value / 10 : activity ? (activity.value - 1.2) / 0.7 : 0.3, term: term ? +term.dataset.months : 6 };
   const topOf = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
-  let keys = [];
+  // Each track is a series of keys along the page. The dial and the logo have their own, cut to their own
+  // section, so both can be on screen at once and neither turns into the other.
+  let tracks = [];
   let bands = [];
   let W = 0; let H = 0; let end = 0;
 
@@ -204,8 +206,10 @@ void main(){
     bands = [...document.querySelectorAll('.light')].map((el) => ({ top: topOf(el), h: el.offsetHeight }));
     // Keeps a shape fixed to an element: its centre and its size on screen.
     const pin = (el, fit) => { const t = topOf(el); const r = el.getBoundingClientRect(); return { on: t + el.offsetHeight / 2, x: ((r.left + r.width / 2) / W * 2 - 1) * aspect, z: Math.min(el.offsetHeight, r.width) / H * fit }; };
-    keys = [];
+    let keys = [];
+    tracks = [{ keys, main: true }];
     const key = (y, o) => keys.push({ ...base, ...o, at: y });
+    const track = (el) => { keys = []; tracks.push({ keys, top: topOf(el), h: el.offsetHeight }); };
     if (hero) {
       const t = topOf(hero); const run = hero.offsetHeight - H;
       const small = phone ? { z: 0.72, y: -0.3 } : { z: 1.02, y: -0.06, x: 0.35 * flip, v: 0.85 };
@@ -246,22 +250,21 @@ void main(){
       key(0, { ...o, on: c });
       key(H * 0.95, { ...o, on: c, a: 0, turn: 1 });
     }
-    let free = 0; // scroll position from which the dial may turn into the logo
     if (dial && dial.offsetHeight) {
-      const o = { s: 'hours', ...pin(dial, 1), a: 1 };
-      key(o.on - H * 1.4, { ...o, s: 'hours', a: 0, ry: 1.2 * flip });
-      key(o.on - H * 0.88, o);
-      free = o.on - H * 0.08;
-      key(free, o);
+      track(dial.closest('section'));
+      const o = { s: 'hours', ...pin(dial, 1) };
+      key(o.on - H * 1.15, { ...o, a: 0, ry: 1.2 * flip });
+      key(o.on - H * 0.7, o);
     }
     if (closing) {
-      const spot = $('.closing .spot');
-      const o = { s: 'logo', ...pin(spot, 0.92) };
-      key(Math.max(free + 1, o.on - H * 1.05), { ...o, s: dial ? 'hours' : 'muscle', a: dial ? 0.4 : 0, z: o.z * 2, ry: -1.3 * flip });
-      key(o.on - H * 0.55, { ...o, ry: -0.3 * flip, rx: 0.1 });
-      key(o.on + H * 0.5, { ...o, ry: 0.35 * flip, rx: 0.1 });
+      track(closing);
+      const o = { s: 'logo', ...pin($('.closing .spot'), 0.92), rx: 0.1 };
+      key(o.on - H * 1.05, { ...o, a: 0, z: o.z * 0.8, ry: -1.2 * flip });
+      key(o.on - H * 0.6, { ...o, ry: -0.3 * flip });
+      key(o.on + H * 0.5, { ...o, ry: 0.35 * flip });
     }
-    keys.sort((p, q) => p.at - q.at);
+    tracks = tracks.filter((n) => n.keys.length);
+    tracks.forEach((n) => n.keys.sort((p, q) => p.at - q.at));
   };
 
   /* ---------- Drawing ---------- */
@@ -273,7 +276,23 @@ void main(){
   const mix = (a, b, t) => a + (b - a) * t;
 
   const draw = (dt) => {
-    if (!keys.length) return false;
+    const todo = tracks.filter((n) => n.main || (n.top < y + H && n.top + n.h > y));
+    if (!clean) { gl.clear(gl.COLOR_BUFFER_BIT); clean = true; }
+    return todo.map((n) => {
+      if (n.main) return shape(n, dt);
+      const px = canvas.height / H;
+      const low = Math.max(0, Math.round((H - (n.top + n.h - y)) * px));
+      const high = Math.min(canvas.height, Math.round((H - (n.top - y)) * px));
+      if (high <= low) return false;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, low, canvas.width, high - low);
+      const on = shape(n, dt);
+      gl.disable(gl.SCISSOR_TEST);
+      return on;
+    }).some(Boolean);
+  };
+
+  const shape = ({ keys, main }, dt) => {
     let i = 0;
     while (i < keys.length - 1 && keys[i + 1].at <= y) i++;
     const p = keys[i];
@@ -281,7 +300,7 @@ void main(){
     const f = q === p ? 0 : clamp((y - p.at) / (q.at - p.at));
     const e = f * f * (3 - 2 * f);
     const alpha = mix(p.a, q.a, e);
-    if (alpha < 0.01) { if (!clean) { gl.clear(gl.COLOR_BUFFER_BIT); clean = true; } return false; }
+    if (alpha < 0.01) return false;
     clean = false;
     let [A, B, m] = [p.s, q.s, p.s === q.s ? 0 : f];
     // On arrival, the strands start as a flat wave and take their shape.
@@ -291,9 +310,9 @@ void main(){
       if (want !== shown) { old = shown || 'wave'; shown = want; swap = calm ? 1 : 0; }
       swap = Math.min(1, swap + dt / 700);
       [A, B, m] = [old, shown, swap];
-    } else if (intro < 1 && A === B) [A, m] = ['wave', 1 - (1 - intro) ** 3];
+    } else if (main && intro < 1 && A === B) [A, m] = ['wave', 1 - (1 - intro) ** 3];
     const spot = (k) => (k.on === undefined ? k.y : (1 - (k.on - y) / H * 2) + k.y);
-    const target = mix(p.live ? state.level : p.l, q.live ? state.level : q.l, e);
+    const target = !main ? level : mix(p.live ? state.level : p.l, q.live ? state.level : q.l, e);
     level = calm ? target : level + (target - level) * (1 - Math.exp(-dt / 140));
 
     bind(0, A); bind(1, B);
@@ -316,7 +335,6 @@ void main(){
     gl.uniform4f(U.band, ...(band ? [(H - (band.top + band.h - y)) * px, (H - (band.top - y)) * px] : [-2, -1]), 0, 0);
     // Between two shapes the strands cross each other, so they dim until the next one forms.
     gl.uniform1f(U.alpha, alpha * (0.2 + 0.8 * intro) * (A === B || intro < 1 ? 1 : 1 - 0.6 * Math.sin(m * Math.PI))); gl.uniform1f(U.thin, devicePixelRatio > 1 ? 0.5 : 0.4);
-    gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.LINES, index.length, gl.UNSIGNED_SHORT, 0);
     return true;
   };
