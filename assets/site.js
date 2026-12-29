@@ -9,24 +9,172 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wide = matchMedia('(min-width: 901px)');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-/* ---------- Menu ---------- */
+/* ---------- The island: menu ---------- */
+const isle = $('.top');
 const burger = $('.burger');
+const menu = $('#menu');
+const more = $('.more > button');
+const isOpen = () => isle.classList.contains('open');
+const grow = () => {
+  const menuOpen = document.body.classList.contains('menu-open');
+  const moreOpen = more.getAttribute('aria-expanded') === 'true';
+  if (menuOpen) isle.style.setProperty('--open', `${56 + menu.offsetHeight}px`);
+  else if (moreOpen) isle.style.setProperty('--open', `${56 + $('#more').offsetHeight}px`);
+  isle.classList.toggle('open', menuOpen || moreOpen);
+  if (menuOpen || moreOpen) isle.classList.remove('mini');
+};
 const setMenu = (open) => {
   document.body.classList.toggle('menu-open', open);
   burger.setAttribute('aria-expanded', open);
+  grow();
 };
-const more = $('.more > button');
-const setMore = (open) => more.setAttribute('aria-expanded', open);
+const setMore = (open) => { more.setAttribute('aria-expanded', open); grow(); };
 more.addEventListener('click', () => setMore(more.getAttribute('aria-expanded') !== 'true'));
 burger.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && more.getAttribute('aria-expanded') === 'true') { setMore(false); more.focus(); }
   if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { setMenu(false); burger.focus(); }
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.top')) setMenu(false); if (!e.target.closest('.more')) setMore(false); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.top')) { setMenu(false); setMore(false); } });
+matchMedia('(min-width: 1200px)').addEventListener?.('change', () => { setMenu(false); setMore(false); });
+
+/* It shrinks on the way down and comes back on the way up, under the mouse, or when the keyboard reaches it */
+{
+  const phone = matchMedia('(max-width: 640px)');
+  let from = scrollY, down = false, inside = false, leave;
+  const size = () => isle.classList.toggle('mini', down && !inside && !isOpen() && !isle.matches(':focus-within'));
+  addEventListener('scroll', () => {
+    if (scrollY < 120) { down = false; from = scrollY; } else if (Math.abs(scrollY - from) > 24) { down = scrollY > from; from = scrollY; }
+    size();
+  }, { passive: true });
+  isle.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(leave); inside = true; size(); } });
+  isle.addEventListener('pointerleave', () => { leave = setTimeout(() => { inside = false; size(); }, 500); });
+  isle.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) size(); });
+  // Small on a phone, the whole capsule is one button: a tap anywhere opens the menu.
+  isle.addEventListener('click', (e) => {
+    if (!phone.matches || !isle.classList.contains('mini') || e.target.closest('.burger')) return;
+    e.preventDefault();
+    setMenu(true);
+  }, true);
+}
+
+/* The lens behind the links */
+{
+  const lens = $('.lens');
+  const links = $$('#menu > ul > li > a, .more > button');
+  const rest = links.find((a) => a.matches('[aria-current], .here > *'));
+  const put = (el, x) => {
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const pull = x === undefined ? 0 : (x - r.left - r.width / 2) * 0.12;
+      lens.style.setProperty('--lx', `${r.left - menu.getBoundingClientRect().left - 11 + pull}px`);
+      lens.style.setProperty('--lw', `${r.width + 22}px`);
+    }
+    lens.style.setProperty('--lo', el ? 1 : 0);
+  };
+  links.forEach((a) => {
+    a.addEventListener('pointermove', (e) => put(a, e.clientX));
+    a.addEventListener('focus', () => put(a));
+    a.addEventListener('blur', () => put(rest));
+  });
+  menu.addEventListener('pointerleave', () => put(rest));
+  // The links move while the island changes width, so the lens is placed again as they do.
+  if (window.ResizeObserver) new ResizeObserver(() => put(links.find((a) => a.matches(':hover')) || rest)).observe(menu);
+  document.fonts.ready.then(() => put(rest));
+}
+
+/* Light in the glass: it follows the mouse, and on a touch screen the finger; the edge turns with the mouse or the scroll */
+if (!calm) {
+  const now = { x: 0, y: 0, glow: 0, dx: 0, dy: 0, ang: 300 };
+  const to = { ...now };
+  let running = false;
+  const frame = () => {
+    let left = 0;
+    for (const k in to) { const d = to[k] - now[k]; left = Math.max(left, Math.abs(d) * (k === 'glow' ? 100 : 1)); now[k] += d * 0.16; }
+    const css = isle.style;
+    css.setProperty('--mx', `${now.x.toFixed(1)}px`);
+    css.setProperty('--my', `${now.y.toFixed(1)}px`);
+    css.setProperty('--glow', now.glow.toFixed(3));
+    css.setProperty('--dx', `${now.dx.toFixed(2)}px`);
+    css.setProperty('--dy', `${now.dy.toFixed(2)}px`);
+    css.setProperty('--ang', `${now.ang.toFixed(1)}deg`);
+    running = left > 0.3;
+    if (running) requestAnimationFrame(frame);
+  };
+  const go = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
+  const light = (x, y, mouse) => {
+    const r = isle.getBoundingClientRect();
+    const [left, top] = [r.left - now.dx, r.top - now.dy];
+    const away = Math.hypot(Math.max(left - x, 0, x - left - r.width), Math.max(top - y, 0, y - top - r.height));
+    const near = mouse ? clamp(1 - away / 220) : 1;
+    if (!near && !to.glow) return;
+    Object.assign(to, { x: x - left, y: clamp(y - top, -20, r.height + 20), glow: near });
+    if (mouse) {
+      to.dx = near * clamp((x - left - r.width / 2) / r.width, -0.5, 0.5) * 14;
+      to.dy = near * clamp((y - top - r.height / 2) / 200, -0.3, 1) * 7;
+      to.ang = 300 + clamp((x - left) / r.width) * 120;
+    }
+    go();
+  };
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') light(e.clientX, e.clientY, true); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { Object.assign(to, { glow: 0, dx: 0, dy: 0 }); go(); });
+  const touch = (e) => light(e.touches[0].clientX, e.touches[0].clientY, false);
+  addEventListener('touchstart', touch, { passive: true });
+  addEventListener('touchmove', touch, { passive: true });
+  ['touchend', 'touchcancel'].forEach((n) => addEventListener(n, () => { to.glow = 0; go(); }, { passive: true }));
+  if (matchMedia('(hover: none)').matches) addEventListener('scroll', () => { to.ang = 300 + scrollY * 0.12; go(); }, { passive: true });
+}
+
+/* Language switch: let the ring slide across, then open the other language */
+const lang = document.querySelector('.lang');
+lang.addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  e.preventDefault();
+  lang.classList.add('going');
+  setTimeout(() => { location.href = lang.href; }, 240);
+});
+addEventListener('pageshow', () => lang.classList.remove('going'));
+
+/* Glass on the bars and main buttons. Solid instead when the browser can't blur, the visitor prefers it, or scrolling is slow on this device. */
+const canBlur = CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)');
+if (canBlur && CSS.supports('selector(:where(a))') && !matchMedia('(prefers-reduced-transparency: reduce)').matches) {
+  let slow = false;
+  try { slow = sessionStorage.getItem('solid') === '1'; } catch { /* storage blocked */ }
+  if (!slow) {
+    document.body.classList.add('glassy');
+    /* The bars darken what is behind them more while they cross a light section, so their text stays readable */
+    const bars = [document.querySelector('.top'), document.querySelector('.dock')].filter(Boolean);
+    const lights = [...document.querySelectorAll('.light, .closing')];
+    const shade = () => {
+      const areas = lights.map((l) => l.getBoundingClientRect());
+      const over = bars.map((b) => { const r = b.getBoundingClientRect(); return areas.some((a) => a.top < r.bottom && a.bottom > r.top); });
+      bars.forEach((b, i) => b.classList.toggle('on-light', over[i]));
+    };
+    addEventListener('scroll', shade, { passive: true });
+    addEventListener('resize', shade);
+    shade();
+    const gaps = [];
+    let last = 0, moved = 0;
+    const tick = (t) => {
+      if (last && t - last < 400) gaps.push(t - last);
+      last = t;
+      if (gaps.length >= 90) {
+        if (gaps.sort((a, b) => a - b)[45] > 40) {
+          document.body.classList.remove('glassy');
+          try { sessionStorage.setItem('solid', '1'); } catch { /* storage blocked */ }
+        }
+        removeEventListener('scroll', start);
+        return;
+      }
+      if (t - moved < 200) requestAnimationFrame(tick); else last = 0;
+    };
+    const start = () => { const idle = performance.now() - moved > 200; moved = performance.now(); if (idle) requestAnimationFrame(tick); };
+    addEventListener('scroll', start, { passive: true });
+  }
+}
 
 /* Phones: the booking bar on the home page appears once the first screen's own button has gone */
-const past = () => { document.body.classList.toggle('past', scrollY > innerHeight * 0.4); document.body.classList.toggle('gone', scrollY > 24); };
+const past = () => { document.body.classList.toggle('past', scrollY > innerHeight * 0.4); };
 addEventListener('scroll', past, { passive: true });
 past();
 
@@ -117,8 +265,10 @@ $$('[data-words]').forEach((el) => {
         text.style.opacity = 1 - away;
         text.style.transform = `translate3d(${wide.matches ? -160 * flip * away : 0}px,${-90 * away}px,0)`;
         text.style.visibility = away === 1 ? 'hidden' : '';
-        controls.style.opacity = 1 - part(p, 0.03, 0.14);
-        controls.style.visibility = p > 0.14 ? 'hidden' : '';
+        // On phones the controls start below the fold, so they stay until the text panel rises over the film.
+        const [from, to] = wide.matches ? [0.03, 0.14] : [0.38, 0.46];
+        controls.style.opacity = 1 - part(p, from, to);
+        controls.style.visibility = p > to ? 'hidden' : '';
         promise.style.transform = `translate3d(0,${mix(vh * 1.1, 0, ease(part(p, 0.4, 0.68)))}px,0)`;
         words.style.setProperty('--p', part(p, 0.58, 0.93).toFixed(3));
       },

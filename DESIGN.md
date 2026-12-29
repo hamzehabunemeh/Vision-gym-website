@@ -14,7 +14,10 @@ Simple and futuristic: a quiet black page, thin wide type, and one living elemen
 | Lines, not boxes | Lists, forms and choices sit on hairlines. Only the service cards and class times have a surface. |
 | Icons | `icon` in `src/ui.mjs`. Only where they help: arrows, video controls, contact details, CV upload. |
 | Motion | Scroll scenes, the strands, and quick feedback on hover, press and selection. |
-| Not used | Glass or blur, decorative gradients, glow (except around the hero film), fake readouts, corner brackets, scan lines, stock icons. |
+| Glass | The menu island, the phone booking bar and every button: blurred, lit from above, with a bright edge that splits into colour at two corners. Tint gives the rank: blue for the main action, smoke for the rest, green for WhatsApp. Never on cards or text panels. Turns solid by itself without blur support, with reduced transparency, or when scrolling is slow on the device. |
+| Island | The menu is one floating glass capsule. It shrinks while scrolling down and returns on the way up, under the mouse or with the keyboard. It grows downwards to show the phone menu and the extra pages. A lens slides behind the links; light in the glass follows the mouse, or the finger on phones. |
+| Sliding switch | Dark glossy track, bright ring on the current side. Only for a choice between two things: language, sex in the calculators, film sound. The labels always say what each side is. |
+| Not used | Glass or blur anywhere else, decorative gradients, glow (except around the hero film), fake readouts, corner brackets, scan lines, stock icons. |
 
 ## Strands and batteries
 
