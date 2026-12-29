@@ -3,9 +3,7 @@
    Plain WebGL, no library. Without WebGL the page simply has a plain background. */
 (() => {
   const canvas = document.querySelector('.strands');
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
   const root = document.documentElement;
-  if (!gl) { root.classList.add('no-strands'); return; }
 
   const $ = (s) => document.querySelector(s);
   const cfg = JSON.parse($('#cfg').textContent);
@@ -102,7 +100,7 @@
   const VS = `
 attribute vec3 a,b,k;
 uniform vec3 ka,kb;uniform vec2 rot,at,ptr;uniform vec4 tap;uniform vec2 hi;
-uniform float m,t,level,zoom,aspect,run,hover,veil;
+uniform float m,t,level,zoom,aspect,tall,run,hover,veil;
 varying float glow,shade,mark;
 vec3 live(vec3 p,vec3 w){
   float bell=exp(-p.x*p.x*1.5);
@@ -136,7 +134,7 @@ void main(){
   shade*=mix(1.,smoothstep(-.75,.35,q.x/aspect*sign(veil)),abs(veil));
   glow*=mix(1.,smoothstep(-.6,.4,q.x/aspect*sign(veil)),abs(veil)*.85);
   mark=step(hi.x,k.y)*step(k.y,hi.y);
-  gl_Position=vec4(q.x/aspect,q.y,0.,1.);
+  gl_Position=vec4(q.x/aspect,q.y/tall,0.,1.);
 }`;
   const FS = `
 precision mediump float;
@@ -151,29 +149,39 @@ void main(){
   a=min(a,1.);
   gl_FragColor=vec4(c*a,a*mix(.45,1.,on));
 }`;
-  const prog = gl.createProgram();
-  [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([type, src]) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); });
-  ['a', 'b', 'k'].forEach((n, i) => gl.bindAttribLocation(prog, i, n));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { root.classList.add('no-strands'); return; }
-  gl.useProgram(prog);
-  const U = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = gl.getUniformLocation(prog, n))) });
-  const buffer = (data, type = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
-  buffer(build((i, u) => [u, i / N, rnd(i + 300)]));
-  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
   const index = new Uint16Array(N * (M - 1) * 2);
   for (let i = 0, o = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { index[o++] = i * M + j; index[o++] = i * M + j + 1; }
-  buffer(index, gl.ELEMENT_ARRAY_BUFFER);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
-
   let aspect = 1.6;
-  const cache = {};
-  const bind = (slot, name) => {
-    if (!cache[name]) cache[name] = buffer(make[name]());
-    gl.bindBuffer(gl.ARRAY_BUFFER, cache[name]);
-    gl.vertexAttribPointer(slot, 3, gl.FLOAT, false, 0, 0);
+  const points = {};
+  // One canvas with its own WebGL program. Returns nothing when the browser can't give one.
+  const surface = (el) => {
+    const gl = el.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+    if (!gl) return null;
+    const prog = gl.createProgram();
+    [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([type, src]) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); });
+    ['a', 'b', 'k'].forEach((n, i) => gl.bindAttribLocation(prog, i, n));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    const U = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = gl.getUniformLocation(prog, n))) });
+    const buffer = (data, type = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
+    buffer(build((i, u) => [u, i / N, rnd(i + 300)]));
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+    buffer(index, gl.ELEMENT_ARRAY_BUFFER);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+    const cache = {};
+    const bind = (slot, name) => {
+      if (!cache[name]) cache[name] = buffer(points[name] || (points[name] = make[name]()));
+      gl.bindBuffer(gl.ARRAY_BUFFER, cache[name]);
+      gl.vertexAttribPointer(slot, 3, gl.FLOAT, false, 0, 0);
+    };
+    const drop = (name) => { if (cache[name]) { gl.deleteBuffer(cache[name]); delete cache[name]; } };
+    el.addEventListener('webglcontextlost', () => { el.style.display = 'none'; });
+    return { gl, U, bind, drop };
   };
+  const first = surface(canvas);
+  if (!first) { root.classList.add('no-strands'); return; }
 
   /* ---------- Where each shape appears ---------- */
   const base = { s: 'muscle', x: 0, y: 0, z: 1, rx: 0, ry: 0, a: 1, l: 0.15, v: 0 };
@@ -189,27 +197,53 @@ void main(){
   const term = $('[name=term]:checked');
   const state = { level: slider ? slider.value / 10 : activity ? (activity.value - 1.2) / 0.7 : 0.3, term: term ? +term.dataset.months : 6 };
   const topOf = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
-  // Each track is a series of keys along the page. The dial and the logo have their own, cut to their own
-  // section, so both can be on screen at once and neither turns into the other.
+  // Each track is a series of keys along the page, drawn on its own canvas. The home page's scenes use one canvas
+  // fixed behind the page. A shape that belongs to a place (the dial, the logo, the shape next to a page's title) has
+  // a canvas laid out in the page, so the browser scrolls it with the text around it and it can never lag or drift.
+  const main = { el: canvas, ...first };
+  const placed = {};
   let tracks = [];
   let bands = [];
-  let W = 0; let H = 0; let end = 0;
+  let W = 0; let H = 0;
 
   const measure = () => {
-    W = root.clientWidth; H = innerHeight; end = root.scrollHeight - H;
+    W = root.clientWidth; H = innerHeight;
     const was = aspect;
     aspect = W / H;
-    if (was !== aspect && cache.corridor) { gl.deleteBuffer(cache.corridor); delete cache.corridor; }
+    if (was !== aspect) { delete points.corridor; main.drop('corridor'); }
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = W * dpr; canvas.height = H * dpr;
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    const fit = (n, w, h) => { n.w = w; n.h = h; n.el.width = Math.round(w * dpr); n.el.height = Math.round(h * dpr); n.gl.viewport(0, 0, n.el.width, n.el.height); n.clean = true; };
+    // Lays a canvas over a box of the page. `inside` is the positioned element that holds it.
+    const lay = (n, inside, left, top, w, h) => {
+      const at = inside ? topOf(inside) : 0;
+      Object.assign(n.el.style, { position: 'absolute', inset: 'auto', left: `${left}px`, top: `${top - at}px`, width: `${w}px`, height: `${h}px` });
+      Object.assign(n, { left, top }); fit(n, w, h);
+    };
     bands = [...document.querySelectorAll('.light')].map((el) => ({ top: topOf(el), h: el.offsetHeight }));
-    // Keeps a shape fixed to an element: its centre and its size on screen.
-    const pin = (el, fit) => { const t = topOf(el); const r = el.getBoundingClientRect(); return { on: t + el.offsetHeight / 2, x: ((r.left + r.width / 2) / W * 2 - 1) * aspect, z: Math.min(el.offsetHeight, r.width) / H * fit }; };
     let keys = [];
-    tracks = [{ keys, main: true }];
+    main.keys = keys; tracks = [main];
     const key = (y, o) => keys.push({ ...base, ...o, at: y });
-    const track = (el) => { keys = []; tracks.push({ keys, top: topOf(el), h: el.offsetHeight }); };
+    // A shape in the middle of `el`, on a canvas big enough for it to turn in but never outside its section.
+    const place = (name, el, section, size) => {
+      if (!placed[name]) {
+        const c = document.createElement('canvas');
+        c.className = 'strands'; c.setAttribute('aria-hidden', 'true');
+        const s = surface(c);
+        if (!s) return null;
+        section.append(c);
+        placed[name] = { el: c, ...s };
+      }
+      const n = placed[name];
+      const r = el.getBoundingClientRect(); const sr = section.getBoundingClientRect(); const t = topOf(section);
+      const cx = r.left + r.width / 2; const cy = topOf(el) + el.offsetHeight / 2;
+      const z = Math.min(r.height, r.width) / H * size;
+      const reach = z * H * 0.75 + 60;
+      const left = Math.max(0, cx - reach); const right = Math.min(W, cx + reach);
+      const top = Math.max(t, cy - reach); const bottom = Math.min(t + sr.height, cy + reach);
+      lay(n, section, left, top, right - left, bottom - top);
+      keys = n.keys = []; tracks.push(n);
+      return { on: cy, x: (cx - (left + right) / 2) / H * 2, y: ((top + bottom) / 2 - cy) / H * 2, z };
+    };
     if (hero) {
       const t = topOf(hero); const run = hero.offsetHeight - H;
       const small = phone ? { z: 0.72, y: -0.3 } : { z: 1.02, y: -0.06, x: 0.35 * flip, v: 0.85 };
@@ -246,20 +280,23 @@ void main(){
       if (s === 'muscle') o.x *= 0.6;
       if (s === 'plates') o.x *= 0.85;
       if (s === 'corridor') o.a = 0.6;
-      const c = phone ? H * 0.2 : opening.offsetHeight * 0.55;
-      key(0, { ...o, on: c });
-      key(H * 0.95, { ...o, on: c, a: 0, turn: 1 });
-    }
-    if (dial && dial.offsetHeight) {
-      track(dial.closest('section'));
-      const o = { s: 'hours', ...pin(dial, 1) };
+      const h = clamp(topOf(opening) + opening.offsetHeight, H, H * 1.6);
+      lay(main, null, 0, 0, W, h);
+      o.y += (h / 2 - (phone ? H * 0.2 : opening.offsetHeight * 0.55)) / H * 2;
+      key(0, o);
+      key(H * 0.95, { ...o, a: 0 });
+    } else fit(main, W, H);
+    const at = dial && dial.offsetHeight && place('dial', dial, dial.closest('section'), 1);
+    if (at) {
+      const o = { s: 'hours', ...at };
       key(o.on - H * 1.15, { ...o, a: 0, ry: 1.2 * flip });
       key(o.on - H * 0.7, o);
     }
-    if (closing) {
-      track(closing);
-      const o = { s: 'logo', ...pin($('.closing .spot'), 0.92), rx: 0.1 };
-      key(o.on - H * 1.05, { ...o, a: 0, z: o.z * 0.8, ry: -1.2 * flip });
+    // The logo only turns and appears. Its place and size never change.
+    const badge = closing && place('logo', $('.closing .spot'), closing, 0.92);
+    if (badge) {
+      const o = { s: 'logo', ...badge, rx: 0.1 };
+      key(o.on - H * 1.05, { ...o, a: 0, ry: -1.2 * flip });
       key(o.on - H * 0.6, { ...o, ry: -0.3 * flip });
       key(o.on + H * 0.5, { ...o, ry: 0.35 * flip });
     }
@@ -268,31 +305,24 @@ void main(){
   };
 
   /* ---------- Drawing ---------- */
-  let y = scrollY; let level = 0; let clock = calm ? 3.1 : 0; let clean = false; let shown = '';
+  let y = scrollY; let level = 0; let clock = calm ? 3.1 : 0; let shown = '';
   let swap = 1; let old = 'wave';
-  const ptr = { x: 9, y: 9, tx: 9, ty: 9, h: 0, th: 0 };
-  const tap = { x: 0, y: 0, at: -9 };
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0, h: 0, th: 0 };
+  const tap = { x: 0, y: 0, scroll: 0, at: -9 };
   const born = performance.now();
   const mix = (a, b, t) => a + (b - a) * t;
 
-  const draw = (dt) => {
-    const todo = tracks.filter((n) => n.main || (n.top < y + H && n.top + n.h > y));
-    if (!clean) { gl.clear(gl.COLOR_BUFFER_BIT); clean = true; }
-    return todo.map((n) => {
-      if (n.main) return shape(n, dt);
-      const px = canvas.height / H;
-      const low = Math.max(0, Math.round((H - (n.top + n.h - y)) * px));
-      const high = Math.min(canvas.height, Math.round((H - (n.top - y)) * px));
-      if (high <= low) return false;
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(0, low, canvas.width, high - low);
-      const on = shape(n, dt);
-      gl.disable(gl.SCISSOR_TEST);
-      return on;
-    }).some(Boolean);
-  };
+  const draw = (dt) => tracks.map((n) => {
+    // A canvas in the page rests while it is off screen.
+    if (n.left !== undefined && (n.top > scrollY + innerHeight + 80 || n.top + n.h < scrollY - 80)) return false;
+    if (!n.clean) { n.gl.clear(n.gl.COLOR_BUFFER_BIT); n.clean = true; }
+    return shape(n, dt);
+  }).some(Boolean);
 
-  const shape = ({ keys, main }, dt) => {
+  const shape = (n, dt) => {
+    const { keys, gl, U, bind } = n;
+    const inPage = n.left !== undefined;
+    const own = n !== main; // the dial and the logo
     let i = 0;
     while (i < keys.length - 1 && keys[i + 1].at <= y) i++;
     const p = keys[i];
@@ -301,7 +331,7 @@ void main(){
     const e = f * f * (3 - 2 * f);
     const alpha = mix(p.a, q.a, e);
     if (alpha < 0.01) return false;
-    clean = false;
+    n.clean = false;
     let [A, B, m] = [p.s, q.s, p.s === q.s ? 0 : f];
     // On arrival, the strands start as a flat wave and take their shape.
     const intro = calm ? 1 : clamp((performance.now() - born) / 1500);
@@ -310,29 +340,35 @@ void main(){
       if (want !== shown) { old = shown || 'wave'; shown = want; swap = calm ? 1 : 0; }
       swap = Math.min(1, swap + dt / 700);
       [A, B, m] = [old, shown, swap];
-    } else if (main && intro < 1 && A === B) [A, m] = ['wave', 1 - (1 - intro) ** 3];
-    const spot = (k) => (k.on === undefined ? k.y : (1 - (k.on - y) / H * 2) + k.y);
-    const target = !main ? level : mix(p.live ? state.level : p.l, q.live ? state.level : q.l, e);
+    } else if (!own && intro < 1 && A === B) [A, m] = ['wave', 1 - (1 - intro) ** 3];
+    const target = own ? level : mix(p.live ? state.level : p.l, q.live ? state.level : q.l, e);
     level = calm ? target : level + (target - level) * (1 - Math.exp(-dt / 140));
 
     bind(0, A); bind(1, B);
     gl.uniform3fv(U.ka, kind(A)); gl.uniform3fv(U.kb, kind(B));
     gl.uniform1f(U.m, m); gl.uniform1f(U.t, clock); gl.uniform1f(U.level, level);
-    gl.uniform1f(U.zoom, mix(p.z, q.z, e)); gl.uniform1f(U.aspect, aspect);
+    gl.uniform1f(U.zoom, mix(p.z, q.z, e)); gl.uniform1f(U.aspect, n.w / H); gl.uniform1f(U.tall, n.h / H);
     const sway = calm ? 0 : Math.sin(clock * 0.35) * 0.1;
     const flat = A === 'hours' || B === 'hours';
-    gl.uniform2f(U.rot, mix(p.rx, q.rx, e) + (flat ? 0 : (ptr.y > 5 ? 0 : -ptr.y * 0.12)), mix(p.ry, q.ry, e) + (flat ? 0 : sway + (ptr.x > 5 ? 0 : ptr.x * 0.08)));
-    gl.uniform2f(U.at, mix(p.x, q.x, e), mix(spot(p), spot(q), e));
+    const still = flat || own;
+    // From the window to this canvas, in the shapes' units.
+    const local = (x, top) => [(x - (inPage ? n.left : 0) - n.w / 2) / H * 2, (n.h / 2 - top + (inPage ? n.top : 0)) / H * 2];
+    const [px, py] = local(ptr.x, ptr.y + (inPage ? scrollY : 0));
+    const [tx, ty] = local(tap.x, tap.y + (inPage ? tap.scroll : 0));
+    const lean = [ptr.x / W * 2 - 1, 1 - ptr.y / H * 2].map((v) => v * ptr.h);
+    gl.uniform2f(U.rot, mix(p.rx, q.rx, e) + (still ? 0 : -lean[1] * 0.12), mix(p.ry, q.ry, e) + (still ? 0 : sway + lean[0] * aspect * 0.08));
+    gl.uniform2f(U.at, mix(p.x, q.x, e), mix(p.y, q.y, e));
     gl.uniform1f(U.run, walk ? (y - topOf(walk)) / H * 2.6 : y / H * 2.4 + clock * 0.12);
-    gl.uniform2f(U.ptr, ptr.x, ptr.y); gl.uniform1f(U.hover, ptr.h);
+    gl.uniform2f(U.ptr, px, py); gl.uniform1f(U.hover, ptr.h);
     gl.uniform1f(U.veil, mix(p.v, q.v, e) * flip);
     const age = clock - tap.at;
-    gl.uniform4f(U.tap, tap.x, tap.y, age, age < 1.8 ? 1 - age / 1.8 : 0);
+    gl.uniform4f(U.tap, tx, ty, age, age < 1.8 ? 1 - age / 1.8 : 0);
     const day = [6, 0, 1, 2, 3, 4, 5].indexOf(+root.dataset.today);
     gl.uniform2f(U.hi, ...(flat && B === 'hours' && A === 'hours' && day >= 0 ? [(day - 0.01) / 7, (day + 0.99) / 7] : [2, 2]));
-    const band = bands.find((b) => b.top < y + H && b.top + b.h > y);
-    const px = canvas.height / H;
-    gl.uniform4f(U.band, ...(band ? [(H - (band.top + band.h - y)) * px, (H - (band.top - y)) * px] : [-2, -1]), 0, 0);
+    const from = inPage ? n.top : scrollY;
+    const band = bands.find((b) => b.top < from + n.h && b.top + b.h > from);
+    const dots = n.el.height / n.h;
+    gl.uniform4f(U.band, ...(band ? [(from + n.h - band.top - band.h) * dots, (from + n.h - band.top) * dots] : [-2, -1]), 0, 0);
     // Between two shapes the strands cross each other, so they dim until the next one forms.
     gl.uniform1f(U.alpha, alpha * (0.2 + 0.8 * intro) * (A === B || intro < 1 ? 1 : 1 - 0.6 * Math.sin(m * Math.PI))); gl.uniform1f(U.thin, devicePixelRatio > 1 ? 0.5 : 0.4);
     gl.drawElements(gl.LINES, index.length, gl.UNSIGNED_SHORT, 0);
@@ -370,16 +406,14 @@ void main(){
   new ResizeObserver(check).observe(document.body);
   addEventListener('resize', check);
 
-  const spotOf = (e) => [(e.clientX / W * 2 - 1) * aspect, 1 - e.clientY / H * 2];
   if (!calm) {
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      addEventListener('pointermove', (e) => { [ptr.tx, ptr.ty] = spotOf(e); if (ptr.x > 5) { ptr.x = ptr.tx; ptr.y = ptr.ty; } ptr.th = 1; }, { passive: true });
+      addEventListener('pointermove', (e) => { ptr.tx = e.clientX; ptr.ty = e.clientY; if (ptr.h < 0.02) { ptr.x = ptr.tx; ptr.y = ptr.ty; } ptr.th = 1; }, { passive: true });
       root.addEventListener('pointerleave', () => { ptr.th = 0; });
     }
     // Every press sends a pulse through the strands.
-    addEventListener('pointerdown', (e) => { [tap.x, tap.y] = spotOf(e); tap.at = clock; }, { passive: true });
+    addEventListener('pointerdown', (e) => { Object.assign(tap, { x: e.clientX, y: e.clientY, scroll: scrollY, at: clock }); }, { passive: true });
   }
   if (slider) slider.addEventListener('input', () => { state.level = slider.value / 10; wake(); });
   document.addEventListener('field', (e) => { Object.assign(state, e.detail); wake(); });
-  canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); raf = -1; root.classList.add('no-strands'); });
 })();

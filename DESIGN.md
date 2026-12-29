@@ -19,6 +19,10 @@ Simple and futuristic: a quiet black page, thin wide type, and one living elemen
 | Sliding switch | Dark glossy track, bright ring on the current side. Only for a choice between two things: language, sex in the calculators, film sound. The labels always say what each side is. |
 | Not used | Glass or blur anywhere else, decorative gradients, glow (except around the hero film), fake readouts, corner brackets, scan lines, stock icons. |
 
+## Strands and scrolling
+
+A shape that belongs to a place on the page (the logo at the end, the hours dial, the shape beside a page title) is drawn on its own canvas inside that section, so the browser scrolls it with the text. Never move such a shape from the fixed canvas: on iPhones it trails behind the page and seems to shake.
+
 ## Strands and batteries
 
 They stop when the tab is hidden or when no shape is on screen, run at half rate on phones while nothing moves, and hold still when the visitor has turned animations off. Without WebGL the page has a plain background and nothing else changes.
