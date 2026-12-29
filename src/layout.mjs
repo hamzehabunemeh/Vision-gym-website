@@ -90,7 +90,7 @@ ${site.preview || page.slug === '404' ? '<meta name="robots" content="noindex">'
 <link rel="apple-touch-icon" href="${base}assets/apple-touch-icon.png">
 ${(c.ar ? ['almarai-300', 'almarai-400', 'anybody'] : ['anybody']).map((f) => `<link rel="preload" href="${base}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${base}assets/site.css?v=${version}">
-<script>document.documentElement.classList.add('js','move')</script>
+<script>(d=>{d.add('js','move');try{if(!sessionStorage.greeted&&!location.hash&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.add('hello');sessionStorage.greeted=1}catch(e){}})(document.documentElement.classList)</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">${JSON.stringify(business)}</script>
 </head>
@@ -98,6 +98,7 @@ ${(c.ar ? ['almarai-300', 'almarai-400', 'anybody'] : ['anybody']).map((f) => `<
 <a class="skip" href="#main">${t(['Skip to content', 'انتقل إلى المحتوى'])}</a>
 ${logoShapes}
 <canvas class="strands" aria-hidden="true"></canvas>
+<div class="hello-name" aria-hidden="true">${wordmark}</div>
 <header class="top">
   <div class="bar">
     <a class="brand" href="./" aria-label="Vision Gym, ${t(['home', 'الرئيسية'])}">${mark()}${wordmark}</a>

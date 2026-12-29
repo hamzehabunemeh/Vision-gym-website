@@ -309,7 +309,23 @@ void main(){
   let swap = 1; let old = 'wave';
   const ptr = { x: 0, y: 0, tx: 0, ty: 0, h: 0, th: 0 };
   const tap = { x: 0, y: 0, scroll: 0, at: -9 };
-  const born = performance.now();
+  let born = performance.now();
+  // The welcome runs on the clock of the page's own entrance (see .hello in site.css), so the two always agree.
+  // Times in ms: the logo has formed, the page opens, the strands have reached the page's first shape.
+  const FORMED = 700; const OPENS = 850; const DONE = 1650;
+  const entrance = root.classList.contains('hello') && !calm && scrollY < 5 && $('main').getAnimations ? $('main').getAnimations()[0] : null;
+  let hello = entrance ? { at: null } : null;
+  const greet = (now) => {
+    if (hello.at === null) {
+      hello.at = now - (entrance.currentTime || 0);
+      // On a slow connection the page is about to open: no time left for the logo.
+      if (now - hello.at > 500) { hello = null; born = now; return; }
+      hello.from = now - hello.at;
+    }
+    const t = now - hello.at;
+    if (t > FORMED - 120 && !hello.pulse) { hello.pulse = true; Object.assign(tap, { x: W / 2, y: H * 0.45, scroll: 0, at: clock }); }
+    if (t > DONE) { hello = null; born = -1e4; }
+  };
   const mix = (a, b, t) => a + (b - a) * t;
 
   const draw = (dt) => tracks.map((n) => {
@@ -325,21 +341,37 @@ void main(){
     const own = n !== main; // the dial and the logo
     let i = 0;
     while (i < keys.length - 1 && keys[i + 1].at <= y) i++;
-    const p = keys[i];
-    const q = keys[Math.min(i + 1, keys.length - 1)];
-    const f = q === p ? 0 : clamp((y - p.at) / (q.at - p.at));
+    let p = keys[i];
+    let q = keys[Math.min(i + 1, keys.length - 1)];
+    let f = q === p ? 0 : clamp((y - p.at) / (q.at - p.at));
+    const greeting = hello && !own;
+    if (greeting) {
+      const t = performance.now() - hello.at;
+      const logo = { ...base, s: 'logo', y: (n.h / 2 - H * 0.44) / H * 2, z: Math.min(0.36, aspect * 0.52), rx: 0.1, ry: -0.25 * flip };
+      if (t < OPENS) {
+        f = clamp((t - hello.from) / (FORMED - hello.from));
+        [p, q] = [{ ...logo, s: 'wave', y: logo.y - 0.1, z: 0.9, ry: 1.1 * flip, a: 0.15 }, logo];
+      } else {
+        f = clamp((t - OPENS) / (DONE - OPENS));
+        [p, q] = [logo, keys[0]];
+      }
+    }
+    // The logo lets go quickly, so it is out of the way of the text that comes in.
+    if (greeting && p.s === 'logo') f = 1 - (1 - f) ** 2.2;
     const e = f * f * (3 - 2 * f);
     const alpha = mix(p.a, q.a, e);
     if (alpha < 0.01) return false;
     n.clean = false;
     let [A, B, m] = [p.s, q.s, p.s === q.s ? 0 : f];
     // On arrival, the strands start as a flat wave and take their shape.
-    const intro = calm ? 1 : clamp((performance.now() - born) / 1500);
+    const intro = calm || greeting ? 1 : clamp((performance.now() - born) / 1500);
     if (A === 'plates*' || B === 'plates*') {
       const want = `plates${[1, 3, 6, 12].findIndex((n) => n >= state.term) + 1}`;
       if (want !== shown) { old = shown || 'wave'; shown = want; swap = calm ? 1 : 0; }
-      swap = Math.min(1, swap + dt / 700);
-      [A, B, m] = [old, shown, swap];
+      if (greeting) { swap = 1; B = shown; m = f; } else {
+        swap = Math.min(1, swap + dt / 700);
+        [A, B, m] = [old, shown, swap];
+      }
     } else if (!own && intro < 1 && A === B) [A, m] = ['wave', 1 - (1 - intro) ** 3];
     const target = own ? level : mix(p.live ? state.level : p.l, q.live ? state.level : q.l, e);
     level = calm ? target : level + (target - level) * (1 - Math.exp(-dt / 140));
@@ -366,7 +398,7 @@ void main(){
     const day = [6, 0, 1, 2, 3, 4, 5].indexOf(+root.dataset.today);
     gl.uniform2f(U.hi, ...(flat && B === 'hours' && A === 'hours' && day >= 0 ? [(day - 0.01) / 7, (day + 0.99) / 7] : [2, 2]));
     const from = inPage ? n.top : scrollY;
-    const band = bands.find((b) => b.top < from + n.h && b.top + b.h > from);
+    const band = !greeting && bands.find((b) => b.top < from + n.h && b.top + b.h > from);
     const dots = n.el.height / n.h;
     gl.uniform4f(U.band, ...(band ? [(from + n.h - band.top - band.h) * dots, (from + n.h - band.top) * dots] : [-2, -1]), 0, 0);
     // Between two shapes the strands cross each other, so they dim until the next one forms.
@@ -382,8 +414,9 @@ void main(){
     const moving = Math.abs(scrollY - y) > 0.4;
     // Phones save battery: half the frames while nothing moves.
     odd = !odd;
-    if (phone && !moving && !odd && !calm) { raf = requestAnimationFrame(frame); return; }
+    if (phone && !moving && !odd && !calm && !hello) { raf = requestAnimationFrame(frame); return; }
     last = now;
+    if (hello) greet(performance.now());
     y = calm || !moving ? scrollY : y + (scrollY - y) * (1 - Math.exp(-dt / 85));
     if (!calm) clock += dt / 1000;
     ptr.x += (ptr.tx - ptr.x) * 0.14; ptr.y += (ptr.ty - ptr.y) * 0.14; ptr.h += (ptr.th - ptr.h) * 0.08;
@@ -406,6 +439,17 @@ void main(){
   new ResizeObserver(check).observe(document.body);
   addEventListener('resize', check);
 
+  // Any press, key or scroll opens the page at once.
+  if (hello) {
+    const skip = () => {
+      if (!hello || hello.at === null) return;
+      const rest = OPENS - (performance.now() - hello.at);
+      if (rest <= 0) return;
+      hello.at -= rest;
+      document.getAnimations().forEach((a) => { if (['arrive', 'hello-name', 'sweep'].includes(a.animationName)) a.currentTime = (a.currentTime || 0) + rest; });
+    };
+    ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach((n) => addEventListener(n, skip, { passive: true }));
+  }
   if (!calm) {
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
       addEventListener('pointermove', (e) => { ptr.tx = e.clientX; ptr.ty = e.clientY; if (ptr.h < 0.02) { ptr.x = ptr.tx; ptr.y = ptr.ty; } ptr.th = 1; }, { passive: true });
