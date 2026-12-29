@@ -101,7 +101,7 @@ ${logoShapes}
 <header class="top">
   <div class="bar">
     <a class="brand" href="./" aria-label="Vision Gym, ${t(['home', 'الرئيسية'])}">${mark()}${wordmark}</a>
-    <nav id="menu" class="menu" aria-label="${t(['Main', 'القائمة الرئيسية'])}"><ul>${nav.map(link).join('')}<li class="more${navMore.some(([n]) => n === page.slug) ? ' here' : ''}"><button type="button" aria-expanded="false" aria-controls="more">${t(['More', 'المزيد'])}${icon.down}</button><ul id="more">${navMore.map(link).join('')}</ul></li></ul>
+    <nav id="menu" class="menu" aria-label="${t(['Main', 'القائمة الرئيسية'])}"><ul>${nav.map(link).join('')}<li class="more${navMore.some(([n]) => n === page.slug) ? ' here' : ''}"><button type="button" aria-expanded="false" aria-controls="more">${t(['More', 'المزيد'])}${icon.down}</button><ul id="more">${navMore.map(link).join('')}</ul></li></ul><i class="lens" aria-hidden="true"></i>
       <div class="menu-end">${trial(t(['Book a free trial', 'احجز جلسة مجانية']))}<a class="btn ghost" href="tel:+${site.phoneIntl}">${icon.phone}<span dir="ltr">${site.phone}</span></a></div></nav>
     <a class="lang" href="${other || './'}" lang="${c.ar ? 'en' : 'ar'}" hreflang="${c.ar ? 'en' : 'ar'}" aria-label="${c.ar ? 'EN, switch the site to English' : 'عربي، تحويل الموقع إلى العربية'}"><i></i><span lang="en">EN</span><span lang="ar">عربي</span></a>
     ${page.slug === 'contact' ? '' : trial(t(['Book a free trial', 'احجز جلسة مجانية']))}
